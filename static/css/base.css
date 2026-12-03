@@ -139,3 +139,24 @@ h1 { margin: 0 0 8px; font-size: 1.6rem; }
 .score-user { font-size: .85rem; padding: 4px 10px; border-radius: 999px; background: #e6f4ea; }
 .reasons { margin: 10px 0 12px; padding-left: 20px; color: var(--muted); }
 .match-accepted { margin-bottom: 12px; background: #e6f4ea; }
+
+/* Chat (C2) */
+.chat-log { list-style: none; margin: 12px 0; padding: 12px; background: var(--card);
+            border: 1px solid var(--line); border-radius: 12px; height: 55vh; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 8px; }
+.bubble { max-width: 80%; padding: 8px 12px; border-radius: 12px; background: #eef1f5;
+          align-self: flex-start; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.mine { background: #dbe7fb; align-self: flex-end; }
+.bubble .who { display: block; font-size: .75rem; color: var(--muted); margin-bottom: 2px; }
+.chat-form { display: flex; gap: 8px; align-items: end; }
+.chat-form textarea { flex: 1; padding: 10px 12px; font: inherit; border: 1px solid #8a94a3;
+                      border-radius: 8px; resize: vertical; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Moderation (MO1, MO2) */
+.flag-card blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--line);
+                        color: var(--ink); background: #f8f9fb; }
+.decision input { width: 100%; padding: 8px 10px; font: inherit; border: 1px solid #8a94a3;
+                  border-radius: 8px; margin-bottom: 8px; }
+#id_reason div, #id_message div { margin-bottom: 4px; }
+#id_reason label, #id_message label { display: flex; gap: 8px; align-items: baseline; font-weight: 400; }

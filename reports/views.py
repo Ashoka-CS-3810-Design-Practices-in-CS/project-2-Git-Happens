@@ -45,6 +45,9 @@ def report_detail(request, pk):
         "can_close": services.can_close(user, report),
         "can_mark_recovered": services.can_mark_recovered(user, report),
         "photos": report.photos.all(),
+        "can_contact": (not services.is_owner(user, report)
+                        and report.status in services.ACTIVE),
+        "chats": report.conversations.all() if services.is_owner(user, report) else [],
         "match_count": len(suggestions_for(report)) if services.is_owner(user, report) else 0,
         "can_flag_match": (not services.is_owner(user, report)
                            and report.report_type == Report.Type.LOST

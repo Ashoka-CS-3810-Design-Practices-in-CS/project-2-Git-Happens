@@ -34,7 +34,9 @@ class MatchError(Exception):
 def suggestions_for(report):
     """Up to 5 open suggestions for a report, best first."""
     field = "lost_report" if report.report_type == Report.Type.LOST else "found_report"
-    return (MatchSuggestion.objects.filter(**{field: report}, status=M.SUGGESTED)
+    return (MatchSuggestion.objects.filter(**{field: report}, status=M.SUGGESTED,
+                                           lost_report__is_hidden=False,
+                                           found_report__is_hidden=False)
             .select_related("lost_report__category", "found_report__category",
                             "lost_report__landmark", "found_report__landmark")
             .order_by("-score", "-created_at")[:MAX_SHOWN])

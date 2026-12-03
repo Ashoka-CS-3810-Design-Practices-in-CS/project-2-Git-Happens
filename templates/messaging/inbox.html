@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Chats · Ashoka Lost and Found{% endblock %}
+{% block content %}
+<div class="matches-page">
+  <h1>Chats</h1>
+  {% if rows %}
+    <ul class="report-list">
+      {% for r in rows %}
+        <li class="report-row">
+          <div class="row-main">
+            <a class="row-title" href="{% url 'messaging:chat' r.chat.pk %}">{{ r.other }} · {{ r.chat.report.title }}</a>
+            <span class="small">{% if r.last %}{{ r.last.body|truncatechars:60 }}{% else %}No messages yet{% endif %}</span>
+          </div>
+          {% if r.unread %}<span class="badge badge-match_pending">{{ r.unread }} new</span>{% endif %}
+          {% if r.read_only %}<span class="badge badge-closed">Read-only</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <section class="card empty"><p>No chats yet. A chat opens when you accept a match, or when you tap "Contact reporter" on a report.</p></section>
+  {% endif %}
+</div>
+{% endblock %}

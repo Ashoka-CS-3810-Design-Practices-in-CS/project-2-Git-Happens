@@ -17,7 +17,11 @@
       {% else %}
         <a href="{% url 'reports:detail' accepted.lost_report.pk %}">{{ accepted.lost_report.title }}</a>
       {% endif %}
-      <p class="small">Message the other person to arrange the handover.</p>
+      {% if accepted.conversation %}
+        <p><a class="btn" href="{% url 'messaging:chat' accepted.conversation.pk %}">Open the chat</a></p>
+      {% else %}
+        <p class="small">Message the other person to arrange the handover.</p>
+      {% endif %}
     </section>
   {% endif %}
 
