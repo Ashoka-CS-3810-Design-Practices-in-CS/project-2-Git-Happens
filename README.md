@@ -13,6 +13,16 @@ Built for CS-3810 Design Practices in Computer Science.
 
 Tests also run automatically on every pull request through GitHub Actions.
 
+The browser and end-to-end tests are in `e2e/` and open a real Chrome. To run them on your laptop, install it once:
+
+```
+pip install -r requirements-dev.txt
+python -m playwright install chromium
+python manage.py test e2e            # add HEADED=1 in front to watch them
+```
+
+Without these, `python manage.py test` skips the browser tests and runs the rest.
+
 ---
 
 ## How the code is organised

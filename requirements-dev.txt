@@ -1,0 +1,1 @@
+playwright==1.65.3   # browser tests in e2e/ (T3, T4)
