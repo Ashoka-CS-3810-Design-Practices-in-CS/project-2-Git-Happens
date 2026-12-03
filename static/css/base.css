@@ -128,3 +128,14 @@ h1 { margin: 0 0 8px; font-size: 1.6rem; }
 .path-add select { flex: 1; min-width: 0; padding: 8px 10px; font: inherit; border: 1px solid #8a94a3;
                    border-radius: 8px; background: #fff; }
 @media (max-width: 760px) { .path-layout { grid-template-columns: 1fr; } .path-map { height: 50vh; } }
+
+/* Possible matches (X5) */
+.page:has(.matches-page) { max-width: 680px; }
+.match-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.match-head { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.match-head .row-title { margin-left: 6px; }
+.match-head p { margin: 4px 0 0; }
+.score { font-size: 1.3rem; font-weight: 700; color: var(--found); white-space: nowrap; }
+.score-user { font-size: .85rem; padding: 4px 10px; border-radius: 999px; background: #e6f4ea; }
+.reasons { margin: 10px 0 12px; padding-left: 20px; color: var(--muted); }
+.match-accepted { margin-bottom: 12px; background: #e6f4ea; }

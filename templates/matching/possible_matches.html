@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Possible matches · {{ report.title }}{% endblock %}
+{% block content %}
+<div class="matches-page">
+  <p class="small"><a href="{% url 'reports:detail' report.pk %}">← {{ report.title }}</a></p>
+  <h1>Possible matches</h1>
+  <p class="lead">
+    {% if report.report_type == "LOST" %}Found items that look like yours. Tick the one that's yours, or cross out the ones that aren't.
+    {% else %}Lost reports your item might belong to. The owner decides; you'll be able to chat once they accept.{% endif %}
+  </p>
+
+  {% if accepted %}
+    <section class="card match-accepted">
+      <strong>You have an accepted match:</strong>
+      {% if report.report_type == "LOST" %}
+        <a href="{% url 'reports:detail' accepted.found_report.pk %}">{{ accepted.found_report.title }}</a>
+      {% else %}
+        <a href="{% url 'reports:detail' accepted.lost_report.pk %}">{{ accepted.lost_report.title }}</a>
+      {% endif %}
+      <p class="small">Message the other person to arrange the handover.</p>
+    </section>
+  {% endif %}
+
+  {% if items %}
+    <ul class="match-list">
+      {% for it in items %}
+        <li class="card match-card">
+          <div class="match-head">
+            <div>
+              <span class="kind kind-{{ it.other.report_type|lower }}">{{ it.other.get_report_type_display }}</span>
+              <a class="row-title" href="{% url 'reports:detail' it.other.pk %}">{{ it.other.title }}</a>
+              <p class="small">{{ it.other.category }}{% if it.other.landmark and it.other.location_visibility != "HIDDEN" %} · near {{ it.other.landmark }}{% endif %} · {{ it.other.event_start|date:"j M, g:i A" }}</p>
+            </div>
+            {% if it.match.source == "USER" %}
+              <span class="score score-user" title="Suggested by the finder">Finder's pick</span>
+            {% else %}
+              <span class="score" title="Match score from 0 to 100">{{ it.percent }}%</span>
+            {% endif %}
+          </div>
+          {% if it.match.reasons %}
+            <ul class="reasons">{% for r in it.match.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+          {% endif %}
+          {% if it.can_review %}
+            <div class="actions">
+              <form method="post" action="{% url 'matching:accept' it.match.pk %}" class="inline">
+                {% csrf_token %}
+                <button class="btn btn-found" type="submit" aria-label="Yes, {{ it.other.title }} is mine">✓ That's mine</button>
+              </form>
+              <form method="post" action="{% url 'matching:reject' it.match.pk %}" class="inline">
+                {% csrf_token %}
+                <button class="btn btn-secondary" type="submit" aria-label="No, {{ it.other.title }} is not mine">✕ Not mine</button>
+              </form>
+            </div>
+          {% else %}
+            <p class="small">Waiting for the owner to answer.</p>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% elif not accepted %}
+    <section class="card empty">
+      <p>No likely matches yet. We only suggest items that are similar enough, so this stays empty rather than showing random posts.</p>
+      <p class="small">New reports are checked as they come in.</p>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
