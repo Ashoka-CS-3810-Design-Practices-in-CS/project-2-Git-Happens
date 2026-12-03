@@ -65,5 +65,7 @@ class LoginView(auth_views.LoginView):
 
 
 def home(request):
-    """Placeholder start page until the map page (M2) is built."""
+    """Logged-in people go straight to the campus map; others see the welcome page."""
+    if request.user.is_authenticated:
+        return redirect("maps:map")
     return render(request, "home.html")

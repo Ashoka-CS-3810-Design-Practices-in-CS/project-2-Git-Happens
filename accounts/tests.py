@@ -77,7 +77,7 @@ class LoginTests(TestCase):
         self.user.is_active = True
         self.user.save()
         r = self.login()
-        self.assertRedirects(r, reverse("home"))
+        self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
         r = self.client.post(reverse("accounts:logout"))
         self.assertRedirects(r, reverse("accounts:login"))
 

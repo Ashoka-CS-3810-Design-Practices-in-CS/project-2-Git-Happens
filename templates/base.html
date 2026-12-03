@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Ashoka Lost and Found{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  {% block head %}{% endblock %}
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="{% url 'home' %}">Ashoka Lost and Found</a>
     <nav>
       {% if user.is_authenticated %}
+        <a href="{% url 'maps:map' %}">Map</a>
         <a href="{% url 'reports:mine' %}">My reports</a>
         <span class="who">{{ user.first_name|default:user.email }}</span>
         <form method="post" action="{% url 'accounts:logout' %}" class="inline">
@@ -31,5 +33,6 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

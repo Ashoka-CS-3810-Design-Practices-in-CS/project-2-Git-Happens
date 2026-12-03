@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{% if editing %}Edit report{% else %}New report{% endif %} · Ashoka Lost and Found{% endblock %}
+{% load static %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
 {% block content %}
 <section class="card">
   <h1>{% if editing %}Edit report{% else %}Report an item{% endif %}</h1>
@@ -7,9 +9,25 @@
   <form method="post" novalidate>
     {% csrf_token %}
     {% for e in form.non_field_errors %}<p class="error banner" role="alert">{{ e }}</p>{% endfor %}
-    {% for field in form %}{% include "accounts/_field.html" %}{% endfor %}
+    {% for field in form %}
+      {% if field.name == "landmark" %}
+        <div class="field">
+          <span class="label-like">Where was it?</span>
+          <p class="help">Click the map, or choose the nearest place below.</p>
+          <div id="location-map" class="location-map" data-campus-url="{% url 'maps:campus_json' %}"
+               aria-label="Map to pick where the item was"></div>
+          <p id="location-message" role="status" hidden></p>
+        </div>
+      {% endif %}
+      {% include "accounts/_field.html" %}
+    {% endfor %}
     <button type="submit" class="btn">{% if editing %}Save changes{% else %}Post report{% endif %}</button>
     <a class="btn btn-secondary" href="{% if editing %}{% url 'reports:detail' report.pk %}{% else %}{% url 'reports:mine' %}{% endif %}">Cancel</a>
   </form>
 </section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'js/map-common.js' %}"></script>
+<script src="{% static 'js/location-picker.js' %}"></script>
 {% endblock %}
