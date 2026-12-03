@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  {% if user.is_authenticated %}
+    <h1>Hi {{ user.first_name|default:"there" }}</h1>
+    <p class="lead">You're logged in. The campus map and reporting pages come next.</p>
+    <div class="actions">
+      <span class="btn btn-lost">I lost something</span>
+      <span class="btn btn-found">I found something</span>
+    </div>
+  {% else %}
+    <h1>Lost. Found. Back.</h1>
+    <p class="lead">Report lost and found items on the Ashoka campus map.</p>
+    <a class="btn" href="{% url 'accounts:login' %}">Log in</a>
+    <a class="btn btn-secondary" href="{% url 'accounts:signup' %}">Sign up</a>
+  {% endif %}
+</section>
+{% endblock %}

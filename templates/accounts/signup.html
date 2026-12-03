@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Sign up · Ashoka Lost and Found{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Lost. Found. Back.</h1>
+  <p class="lead">Create an account with your Ashoka email to report and find lost items.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<p class="error" role="alert">{{ e }}</p>{% endfor %}
+    {% for field in form %}{% include "accounts/_field.html" %}{% endfor %}
+    <button type="submit" class="btn">Create account</button>
+  </form>
+  <p class="small">Already have an account? <a href="{% url 'accounts:login' %}">Log in</a></p>
+</section>
+{% endblock %}

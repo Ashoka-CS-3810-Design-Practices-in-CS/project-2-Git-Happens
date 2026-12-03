@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Link not valid · Ashoka Lost and Found{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>This link doesn't work</h1>
+  <p class="lead">It may have expired (links last 3 days) or been copied incompletely.</p>
+  <a class="btn" href="{% url 'accounts:resend' %}">Send me a new link</a>
+</section>
+{% endblock %}

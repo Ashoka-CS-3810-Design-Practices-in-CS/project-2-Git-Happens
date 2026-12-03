@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Resend link · Ashoka Lost and Found{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Send the link again</h1>
+  <p class="lead">Enter the email you signed up with and we'll send a new confirmation link.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}{% include "accounts/_field.html" %}{% endfor %}
+    <button type="submit" class="btn">Send link</button>
+  </form>
+  <p class="small"><a href="{% url 'accounts:login' %}">Back to log in</a></p>
+</section>
+{% endblock %}
