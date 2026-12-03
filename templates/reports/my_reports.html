@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}My reports · Ashoka Lost and Found{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>My reports</h1>
+  <a class="btn" href="{% url 'reports:create' %}">New report</a>
+</div>
+
+<nav class="tabs" aria-label="Which reports">
+  <a href="?show=active" {% if show == "active" %}aria-current="page"{% endif %}>Active</a>
+  <a href="?show=finished" {% if show == "finished" %}aria-current="page"{% endif %}>Finished</a>
+  <a href="?show=all" {% if show == "all" %}aria-current="page"{% endif %}>All</a>
+</nav>
+
+{% if reports %}
+  <ul class="report-list">
+    {% for report in reports %}
+      <li class="report-row">
+        <span class="kind kind-{{ report.report_type|lower }}">{{ report.get_report_type_display }}</span>
+        <div class="row-main">
+          <a href="{% url 'reports:detail' report.pk %}" class="row-title">{{ report.title }}</a>
+          <span class="small">{{ report.category }}{% if report.landmark %} · {{ report.landmark }}{% endif %} · {{ report.created_at|date:"j M, g:i A" }}</span>
+        </div>
+        {% include "reports/_status.html" %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <section class="card empty">
+    <p>{% if show == "finished" %}No finished reports yet.{% else %}You have no {% if show == "active" %}active {% endif %}reports.{% endif %}</p>
+    <div class="actions">
+      <a class="btn btn-lost" href="{% url 'reports:create' %}?type=LOST">I lost something</a>
+      <a class="btn btn-found" href="{% url 'reports:create' %}?type=FOUND">I found something</a>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{% if editing %}Edit report{% else %}New report{% endif %} · Ashoka Lost and Found{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{% if editing %}Edit report{% else %}Report an item{% endif %}</h1>
+  <p class="lead">{% if editing %}Change what you need and save.{% else %}The more detail you give, the better the matches.{% endif %}</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<p class="error banner" role="alert">{{ e }}</p>{% endfor %}
+    {% for field in form %}{% include "accounts/_field.html" %}{% endfor %}
+    <button type="submit" class="btn">{% if editing %}Save changes{% else %}Post report{% endif %}</button>
+    <a class="btn btn-secondary" href="{% if editing %}{% url 'reports:detail' report.pk %}{% else %}{% url 'reports:mine' %}{% endif %}">Cancel</a>
+  </form>
+</section>
+{% endblock %}
