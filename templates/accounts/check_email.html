@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Check your email · Ashoka Lost and Found{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Check your email</h1>
+  <p class="lead">
+    We sent a confirmation link to {% if email %}<strong>{{ email }}</strong>{% else %}your Ashoka email{% endif %}.
+    Click it to switch on your account, then log in.
+  </p>
+  <p class="small">The link works for 3 days. Nothing there? Check your spam folder, or
+    <a href="{% url 'accounts:resend' %}{% if email %}?email={{ email|urlencode }}{% endif %}">send it again</a>.</p>
+</section>
+{% endblock %}
