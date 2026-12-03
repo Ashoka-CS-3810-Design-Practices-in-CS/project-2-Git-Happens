@@ -79,7 +79,32 @@ class Report(models.Model):
         indexes = [
             models.Index(fields=["status", "report_type", "category", "event_start"]),
             models.Index(fields=["latitude", "longitude"]),
+            models.Index(fields=["status", "last_activity_at"]),  # 90-day expiry job
         ]
 
     def __str__(self):
         return f"{self.get_report_type_display()}: {self.title}"
+
+
+class ReportStatusHistory(models.Model):
+    """Every change of a report's status, with who made it and when (D8).
+
+    from_status is blank for the first row, when the report is created.
+    """
+    report = models.ForeignKey(Report, on_delete=models.CASCADE,
+                               related_name="status_history")
+    from_status = models.CharField(max_length=25, choices=Report.Status.choices, blank=True)
+    to_status = models.CharField(max_length=25, choices=Report.Status.choices)
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name="status_changes",
+                                   help_text="Empty when the app changed it (e.g. expiry)")
+    note = models.CharField(max_length=200, blank=True)
+    changed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["report", "changed_at"]
+        verbose_name_plural = "report status history"
+        indexes = [models.Index(fields=["report", "changed_at"])]
+
+    def __str__(self):
+        return f"Report {self.report_id}: {self.from_status or '-'} -> {self.to_status}"
