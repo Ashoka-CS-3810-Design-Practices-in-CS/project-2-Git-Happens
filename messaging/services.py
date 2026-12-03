@@ -8,6 +8,7 @@
 from django.db import transaction
 from django.utils import timezone
 
+from config.errors import AppError
 from reports.models import Report
 from reports.services import ACTIVE, FINISHED
 
@@ -16,11 +17,8 @@ from .models import Conversation, ConversationParticipant, Message
 MAX_LENGTH = 2000
 
 
-class ChatError(Exception):
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
-        self.message = message
+class ChatError(AppError):
+    pass
 
 
 def display_name(user):

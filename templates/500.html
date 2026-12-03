@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Something went wrong · Ashoka Lost and Found</title>
+  <style>
+    body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+           color: #1d2733; background: #f5f7fa; }
+    main { max-width: 440px; margin: 64px auto; padding: 0 16px; }
+    .card { background: #fff; border: 1px solid #d9dee5; border-radius: 12px; padding: 24px; }
+    h1 { margin: 0 0 8px; font-size: 1.6rem; }
+    a { color: #1f5fbf; }
+    .code { color: #5a6472; font-size: .9rem; margin: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="card">
+      <p class="code">Error 500</p>
+      <h1>{{ title|default:"Something went wrong on our side" }}</h1>
+      <p>{{ hint|default:"It's not something you did. Please try again in a minute." }}</p>
+      <p><a href="/">Back to the start</a></p>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Ashoka Lost and Found{% endblock %}
+{% block content %}
+<section class="card error-page" aria-labelledby="error-title">
+  <p class="error-code">Error {{ status }}</p>
+  <h1 id="error-title">{{ title }}</h1>
+  <p role="alert">{{ message }}</p>
+  {% if message != hint %}<p class="small">{{ hint }}</p>{% endif %}
+  <div class="actions">
+    <button type="button" class="btn" onclick="history.back()">Go back</button>
+    {% if user.is_authenticated %}<a class="btn btn-secondary" href="{% url 'maps:map' %}">Go to the map</a>
+    {% else %}<a class="btn btn-secondary" href="{% url 'accounts:login' %}">Log in</a>{% endif %}
+  </div>
+</section>
+{% endblock %}

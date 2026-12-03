@@ -55,7 +55,7 @@
   {% endif %}
   {% if is_owner and chats %}
     <p class="small">Chats about this report:
-      {% for c in chats %}<a href="{% url 'messaging:chat' c.pk %}">chat {{ forloop.counter }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+      {% for c in chats %}<a href="{% url 'messaging:chat' c.pk %}">chat with {{ c.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
     </p>
   {% endif %}
   {% if can_flag_match %}

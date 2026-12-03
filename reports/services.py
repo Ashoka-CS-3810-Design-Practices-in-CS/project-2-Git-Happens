@@ -12,6 +12,7 @@ can be tested without a browser:
 from django.db import transaction
 from django.utils import timezone
 
+from config.errors import AppError
 from maps.models import is_on_campus
 from messaging.models import Conversation
 
@@ -24,13 +25,8 @@ ACTIVE = {S.OPEN, S.MATCH_PENDING, S.RECOVERY_IN_PROGRESS}
 FINISHED = {S.RECOVERED, S.CLOSED, S.EXPIRED}
 
 
-class ReportError(Exception):
+class ReportError(AppError):
     """A rule was broken. `code` says which (ER3, ER4, ER8, TIME)."""
-
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
-        self.message = message
 
 
 # who may do what -----------------------------------------------------------

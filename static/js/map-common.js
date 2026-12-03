@@ -57,6 +57,7 @@ window.LF = window.LF || {};
 
   LF.getJSON = function (url) {
     return fetch(url, { headers: { "Accept": "application/json" }, credentials: "same-origin" })
-      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+      .then(LFHttp.read)
+      .then(res => { if (!res.ok) throw new Error(res.data.error); return res.data; });
   };
 })(window.LF);

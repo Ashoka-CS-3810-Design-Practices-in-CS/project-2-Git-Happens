@@ -2,6 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
 
+from config.errors import status_for
 from reports.models import Category, Report
 from reports.services import ACTIVE
 
@@ -105,7 +106,7 @@ def _apply(request, report_id, change):
     try:
         report = change(report, _body(request))
     except path_service.PathError as e:
-        status = {"ER4": 403, "ER8": 409}.get(e.code, 400)
+        status = status_for(e.code)
         return JsonResponse({"error": e.message, "code": e.code,
                              "points": path_service.serialize(report)}, status=status)
     return JsonResponse({"points": path_service.serialize(report)})

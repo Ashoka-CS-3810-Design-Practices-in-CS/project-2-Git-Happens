@@ -5,6 +5,7 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from config.errors import status_for, wants_json
 from reports.models import Report
 from reports.services import can_view
 
@@ -63,16 +64,16 @@ def new_messages(request, chat_id):
 @require_POST
 def send_message(request, chat_id):
     chat = _chat(request, chat_id)
-    wants_json = request.headers.get("Accept", "").startswith("application/json")
+    json_reply = wants_json(request)
     try:
         msg = services.send(request.user, chat, request.POST.get("body"))
     except services.ChatError as e:
-        if wants_json:
+        if json_reply:
             return JsonResponse({"error": e.message, "code": e.code},
-                                status=409 if e.code == "ER7" else 400)
+                                status=status_for(e.code))
         flash.error(request, e.message)
         return redirect("messaging:chat", chat_id=chat.pk)
-    if wants_json:
+    if json_reply:
         return JsonResponse({"message": services.serialize(request.user, msg)})
     return redirect("messaging:chat", chat_id=chat.pk)
 

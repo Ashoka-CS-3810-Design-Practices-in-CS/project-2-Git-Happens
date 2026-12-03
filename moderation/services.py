@@ -11,6 +11,7 @@ from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 
+from config.errors import AppError
 from accounts.services import is_moderator
 from messaging.services import is_participant
 from reports.models import Report
@@ -21,11 +22,8 @@ from .models import Flag
 F = Flag.Status
 
 
-class ModerationError(Exception):
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
-        self.message = message
+class ModerationError(AppError):
+    pass
 
 
 def _already(user, **target):

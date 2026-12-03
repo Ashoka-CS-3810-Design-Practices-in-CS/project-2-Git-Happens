@@ -8,14 +8,15 @@
   {% block head %}{% endblock %}
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header">
     <a class="brand" href="{% url 'home' %}">Ashoka Lost and Found</a>
-    <nav>
+    <nav aria-label="Main">
       {% if user.is_authenticated %}
-        <a href="{% url 'maps:map' %}">Map</a>
-        <a href="{% url 'reports:mine' %}">My reports</a>
-        <a href="{% url 'messaging:inbox' %}">Chats</a>
-        {% if user.role == "MODERATOR" or user.role == "ADMIN" or user.is_superuser %}<a href="{% url 'moderation:queue' %}">Moderation</a>{% endif %}
+        <a href="{% url 'maps:map' %}"{% if request.path|slice:"0:5" == "/map/" %} aria-current="page"{% endif %}>Map</a>
+        <a href="{% url 'reports:mine' %}"{% if request.path|slice:"0:9" == "/reports/" %} aria-current="page"{% endif %}>My reports</a>
+        <a href="{% url 'messaging:inbox' %}"{% if request.path|slice:"0:7" == "/chats/" %} aria-current="page"{% endif %}>Chats</a>
+        {% if user.role == "MODERATOR" or user.role == "ADMIN" or user.is_superuser %}<a href="{% url 'moderation:queue' %}"{% if request.path|slice:"0:12" == "/moderation/" %} aria-current="page"{% endif %}>Moderation</a>{% endif %}
         <span class="who">{{ user.first_name|default:user.email }}</span>
         <form method="post" action="{% url 'accounts:logout' %}" class="inline">
           {% csrf_token %}<button type="submit" class="link">Log out</button>
@@ -27,14 +28,15 @@
     </nav>
   </header>
 
-  <main class="page">
+  <main class="page" id="main" tabindex="-1">
     {% if messages %}
-      <ul class="messages" role="status">
-        {% for message in messages %}<li class="msg msg-{{ message.tags }}">{{ message }}</li>{% endfor %}
+      <ul class="messages" aria-live="polite">
+        {% for message in messages %}<li class="msg msg-{{ message.tags }}"{% if message.level_tag == "error" %} role="alert"{% endif %}>{{ message }}</li>{% endfor %}
       </ul>
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+  <script src="{% static 'js/http.js' %}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
