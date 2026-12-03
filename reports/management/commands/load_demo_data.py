@@ -27,7 +27,7 @@ from moderation.models import Flag
 from recovery.models import RecoveryRecord
 from reports.models import Category, Report, ReportStatusHistory
 
-DEMO_PREFIX = "demo_"
+DEMO_SUFFIX = ".demo@ashoka.edu.in"  # demo users log in as aarav.demo@ashoka.edu.in etc.
 
 # Near the middle of Ashoka's main campus. Only used if no landmarks are loaded.
 BASE_LAT = Decimal("28.946000")
@@ -47,7 +47,7 @@ class Command(BaseCommand):
             raise CommandError("Use a password of at least 8 characters.")
 
         User = get_user_model()
-        deleted, _ = User.objects.filter(username__startswith=DEMO_PREFIX).delete()
+        deleted, _ = User.objects.filter(email__endswith=DEMO_SUFFIX).delete()
         if deleted:
             self.stdout.write("Removed the old demo data.")
 
@@ -55,8 +55,9 @@ class Command(BaseCommand):
         self.landmarks = list(Landmark.objects.order_by("name"))
 
         def make_user(name, first, role=User.Role.MEMBER):
+            email = name + DEMO_SUFFIX
             u = User.objects.create_user(
-                username=DEMO_PREFIX + name, email=f"{name}.demo@ashoka.edu.in",
+                username=email, email=email,
                 first_name=first, role=role, password=opts["password"])
             return u
 
@@ -139,8 +140,8 @@ class Command(BaseCommand):
                             details="This is an advert, not a found item.")
 
         self.stdout.write(self.style.SUCCESS(
-            f"Demo data loaded: 3 users ({aarav.username}, {diya.username}, "
-            f"{meera.username} as moderator), {Report.objects.filter(owner__username__startswith=DEMO_PREFIX).count()} reports."))
+            f"Demo data loaded: 3 users ({aarav.email}, {diya.email}, "
+            f"{meera.email} as moderator), {Report.objects.filter(owner__email__endswith=DEMO_SUFFIX).count()} reports."))
         if not self.landmarks:
             self.stdout.write("No landmarks found, so the reports use spots near the "
                               "middle of campus. Run import_campus first for real places.")

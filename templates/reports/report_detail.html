@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ report.title }} · Ashoka Lost and Found{% endblock %}
+{% block content %}
+<article class="card">
+  <div class="detail-top">
+    <span class="kind kind-{{ report.report_type|lower }}">{{ report.get_report_type_display }}</span>
+    {% include "reports/_status.html" %}
+  </div>
+  <h1>{{ report.title }}</h1>
+  <p class="small">{{ report.category }} · posted {{ report.created_at|date:"j M Y, g:i A" }}{% if not is_owner %} by {{ report.owner.first_name|default:"a member" }}{% endif %}</p>
+
+  <p class="description">{{ report.description|linebreaksbr }}</p>
+
+  <dl class="facts">
+    <dt>{% if report.report_type == "LOST" %}Lost between{% else %}Found between{% endif %}</dt>
+    <dd>{{ report.event_start|date:"j M, g:i A" }} and {{ report.event_end|date:"j M, g:i A" }}</dd>
+
+    <dt>Where</dt>
+    <dd>
+      {% if location.landmark %}Near {{ location.landmark }}{% endif %}
+      {% if location.lat %}<span class="small">({{ location.lat }}, {{ location.lng }})</span>
+      {% elif not location.landmark %}The owner has hidden the location.{% endif %}
+    </dd>
+
+    {% if report.report_type == "FOUND" and report.held_at %}
+      <dt>Kept at</dt><dd>{{ report.held_at }}</dd>
+    {% endif %}
+
+    {% if is_owner %}
+      <dt>Who sees the location</dt><dd>{{ report.get_location_visibility_display }}</dd>
+      {% if report.report_type == "LOST" %}
+        <dt>Visited places</dt>
+        <dd>{{ report.path_points.count }} place{{ report.path_points.count|pluralize }}, {{ report.get_path_visibility_display|lower }}</dd>
+      {% endif %}
+    {% endif %}
+
+    <dt>Photos</dt>
+    <dd>{% if photos %}{{ photos|length }} photo{{ photos|length|pluralize }}{% else %}None{% endif %}</dd>
+  </dl>
+
+  {% if is_owner %}
+    <div class="actions">
+      {% if can_edit %}<a class="btn" href="{% url 'reports:edit' report.pk %}">Edit</a>{% endif %}
+      {% if can_mark_recovered %}
+        <form method="post" action="{% url 'reports:mark_recovered' report.pk %}" class="inline">
+          {% csrf_token %}<button class="btn btn-found" type="submit">I got it back</button>
+        </form>
+      {% endif %}
+      {% if can_close %}
+        <form method="post" action="{% url 'reports:close' report.pk %}" class="inline"
+              onsubmit="return confirm('Close this report? It will leave the map and its chats become read-only.');">
+          {% csrf_token %}<button class="btn btn-secondary" type="submit">Close report</button>
+        </form>
+      {% endif %}
+    </div>
+    {% if not can_edit and not can_close %}
+      <p class="small">This report is {{ report.get_status_display|lower }}, so it can't be changed any more.</p>
+    {% endif %}
+  {% endif %}
+</article>
+
+{% if history %}
+  <section class="card history">
+    <h2>History</h2>
+    <ol>
+      {% for h in history %}
+        <li><span class="small">{{ h.changed_at|date:"j M, g:i A" }}</span> {{ h.get_to_status_display }}{% if h.note %} · {{ h.note }}{% endif %}</li>
+      {% endfor %}
+    </ol>
+  </section>
+{% endif %}
+
+<p class="small"><a href="{% url 'reports:mine' %}">Back to my reports</a></p>
+{% endblock %}

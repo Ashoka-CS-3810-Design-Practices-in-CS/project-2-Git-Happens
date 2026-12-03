@@ -39,3 +39,45 @@ h1 { margin: 0 0 8px; font-size: 1.6rem; }
 .msg { padding: 10px 14px; border-radius: 8px; background: #e8f0fe; }
 .msg-success { background: #e6f4ea; }
 .msg-error { background: #fce8e6; }
+
+/* Report pages (R3) */
+.page:has(.report-list), .page:has(.facts) { max-width: 640px; }
+.page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.tabs { display: flex; gap: 16px; margin-bottom: 12px; }
+.tabs a[aria-current="page"] { font-weight: 700; color: var(--ink); text-decoration: none; }
+.report-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.report-row { display: flex; align-items: center; gap: 12px; background: var(--card);
+              border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row-title { font-weight: 600; text-decoration: none; color: var(--ink); }
+.kind { font-size: .75rem; font-weight: 700; text-transform: uppercase; padding: 2px 8px;
+        border-radius: 999px; color: #fff; }
+.kind-lost { background: var(--lost); }
+.kind-found { background: var(--found); }
+.badge { font-size: .8rem; padding: 2px 10px; border-radius: 999px; background: #e6ebf2;
+         white-space: nowrap; }
+.badge-open { background: #e8f0fe; }
+.badge-match_pending { background: #fff4d6; }
+.badge-recovery_in_progress { background: #fde7cf; }
+.badge-recovered { background: #e6f4ea; }
+.badge-closed, .badge-expired { background: #eceff3; color: var(--muted); }
+.detail-top { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.description { white-space: normal; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 16px 0; }
+.facts dt { font-weight: 600; color: var(--muted); }
+.facts dd { margin: 0; }
+.history { margin-top: 16px; }
+.history h2 { font-size: 1.1rem; margin: 0 0 8px; }
+.history ol { margin: 0; padding-left: 20px; }
+.empty { text-align: center; }
+.empty .actions { justify-content: center; }
+.banner { padding: 10px 12px; background: #fce8e6; border-radius: 8px; margin-bottom: 12px; }
+.field ul { list-style: none; padding: 0; margin: 0; display: flex; gap: 16px; }
+.field ul label { font-weight: 400; display: inline; }
+.field ul input { width: auto; }
+.field select, .field textarea { width: 100%; padding: 10px 12px; font: inherit;
+                                 border: 1px solid #8a94a3; border-radius: 8px; background: #fff; }
+@media (max-width: 480px) { .facts { grid-template-columns: 1fr; } .facts dd { margin-bottom: 8px; } }
+#id_report_type { display: flex; gap: 20px; }
+#id_report_type label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; }
+.field input[type="radio"], .field input[type="checkbox"] { width: auto; margin: 0; }

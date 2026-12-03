@@ -3,10 +3,10 @@
 <section class="card">
   {% if user.is_authenticated %}
     <h1>Hi {{ user.first_name|default:"there" }}</h1>
-    <p class="lead">You're logged in. The campus map and reporting pages come next.</p>
+    <p class="lead">You're logged in. The campus map comes next. For now you can post a report or see yours.</p>
     <div class="actions">
-      <span class="btn btn-lost">I lost something</span>
-      <span class="btn btn-found">I found something</span>
+      <a class="btn btn-lost" href="{% url 'reports:create' %}?type=LOST">I lost something</a>
+      <a class="btn btn-found" href="{% url 'reports:create' %}?type=FOUND">I found something</a>
     </div>
   {% else %}
     <h1>Lost. Found. Back.</h1>

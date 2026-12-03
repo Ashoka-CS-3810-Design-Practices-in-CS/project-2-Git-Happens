@@ -1,0 +1,73 @@
+from django import forms
+
+from maps.models import Landmark
+
+from .models import Category, Report
+
+
+class DateTimeInput(forms.DateTimeInput):
+    input_type = "datetime-local"
+
+    def __init__(self, **kwargs):
+        super().__init__(format="%Y-%m-%dT%H:%M", **kwargs)
+
+
+class ReportForm(forms.ModelForm):
+    """Create and edit form (basic version; the map picker M3 and photos F3 plug in later).
+
+    The location is a landmark, or a latitude and longitude. If only a landmark
+    is chosen, its position is used as the pin.
+    """
+    latitude = forms.DecimalField(max_digits=9, decimal_places=6, required=False,
+                                  widget=forms.NumberInput(attrs={"step": "0.000001"}))
+    longitude = forms.DecimalField(max_digits=9, decimal_places=6, required=False,
+                                   widget=forms.NumberInput(attrs={"step": "0.000001"}))
+
+    class Meta:
+        model = Report
+        fields = ["report_type", "title", "category", "description",
+                  "event_start", "event_end", "landmark", "latitude", "longitude",
+                  "held_at", "location_visibility", "path_visibility"]
+        labels = {
+            "report_type": "Did you lose or find something?",
+            "title": "What is it?",
+            "event_start": "From (earliest time)",
+            "event_end": "To (latest time)",
+            "landmark": "Nearest place",
+            "held_at": "Where is the item now?",
+            "location_visibility": "Who sees the location",
+            "path_visibility": "Who sees your visited places",
+        }
+        help_texts = {
+            "title": "For example: Blue Milton water bottle",
+            "event_start": "When you last had it, or when you found it.",
+            "held_at": "For example: Security desk at the main gate. Leave empty for lost items.",
+        }
+        widgets = {
+            "report_type": forms.RadioSelect,
+            "description": forms.Textarea(attrs={"rows": 4}),
+            "event_start": DateTimeInput(),
+            "event_end": DateTimeInput(),
+        }
+
+    def __init__(self, *args, editing=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["category"].queryset = Category.objects.order_by("name")
+        self.fields["landmark"].queryset = Landmark.objects.order_by("name")
+        self.fields["landmark"].required = False
+        if "report_type" in self.fields:
+            self.fields["report_type"].choices = Report.Type.choices  # no blank option
+        if editing:
+            # Lost or found is fixed once posted
+            del self.fields["report_type"]
+
+    def clean(self):
+        data = super().clean()
+        lat, lng, lm = data.get("latitude"), data.get("longitude"), data.get("landmark")
+        if (lat is None or lng is None):
+            if lm:
+                data["latitude"], data["longitude"] = lm.latitude, lm.longitude
+            else:
+                raise forms.ValidationError(
+                    "Choose the nearest place, or give a latitude and longitude.")
+        return data
