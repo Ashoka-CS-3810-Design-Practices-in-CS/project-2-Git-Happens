@@ -158,3 +158,129 @@ class MapPageTests(TestCase):
     def test_report_form_has_the_location_picker(self):  # M3
         r = self.client.get(reverse("reports:create"))
         self.assertContains(r, 'id="location-map"')
+
+
+# ---------------------------------------------------------------------------
+# Visited path rules and editor (P1 part, P2, P3)
+import json
+
+from maps import path_service
+
+
+class PathRuleTests(TestCase):
+    def setUp(self):
+        self.owner = make_user()
+        self.other = make_user()
+        self.lost = make_report("LOST", owner=self.owner)
+
+    def add(self, lat=28.945, lng=77.105, user=None):
+        return path_service.add_point(user or self.owner, self.lost, lat, lng)
+
+    def test_places_are_added_in_order(self):
+        self.add(28.9451)
+        self.add(28.9452)
+        self.assertEqual([p["step"] for p in path_service.serialize(self.lost)], [1, 2])
+        self.assertEqual([p.position for p in self.lost.path_points.all()], [1000, 2000])
+
+    def test_only_the_owner_can_change_it(self):  # ER4
+        with self.assertRaises(path_service.PathError) as e:
+            self.add(user=self.other)
+        self.assertEqual(e.exception.code, "ER4")
+
+    def test_not_after_the_report_is_finished(self):  # ER8
+        self.lost.status = "RECOVERED"
+        self.lost.save()
+        with self.assertRaises(path_service.PathError) as e:
+            self.add()
+        self.assertEqual(e.exception.code, "ER8")
+
+    def test_found_reports_have_no_path(self):
+        found = make_report("FOUND", owner=self.owner)
+        with self.assertRaises(path_service.PathError):
+            path_service.add_point(self.owner, found, 28.945, 77.105)
+
+    def test_spot_outside_campus_is_refused(self):  # ER3
+        CampusBoundary.objects.create(name="Main", points=SQUARE)
+        with self.assertRaises(path_service.PathError) as e:
+            self.add(lat=28.99)
+        self.assertEqual(e.exception.code, "ER3")
+
+    def test_reorder_and_remove(self):
+        for lat in (28.9451, 28.9452, 28.9453):
+            self.add(lat)
+        a, b, c = [p["id"] for p in path_service.serialize(self.lost)]
+        path_service.reorder(self.owner, self.lost, [c, a, b])
+        self.assertEqual([p["id"] for p in path_service.serialize(self.lost)], [c, a, b])
+        path_service.remove_point(self.owner, self.lost, a)
+        self.assertEqual([p["id"] for p in path_service.serialize(self.lost)], [c, b])
+
+    def test_reorder_with_a_wrong_list_is_refused(self):
+        self.add()
+        with self.assertRaises(path_service.PathError):
+            path_service.reorder(self.owner, self.lost, [99999])
+
+    def test_move_a_place(self):
+        self.add()
+        pid = path_service.serialize(self.lost)[0]["id"]
+        path_service.move_point(self.owner, self.lost, pid, 28.9466, 77.1033)
+        self.assertEqual(path_service.serialize(self.lost)[0]["lat"], 28.9466)
+
+    def test_add_a_named_place(self):
+        from maps.models import Landmark
+        lm = Landmark.objects.create(name="Mess", kind="MESS", latitude="28.946", longitude="77.104")
+        path_service.add_point(self.owner, self.lost, landmark_id=lm.pk)
+        self.assertEqual(path_service.serialize(self.lost)[0]["landmark"], "Mess")
+
+    def test_private_path_is_hidden_from_others(self):  # FR11
+        self.assertFalse(path_service.can_view_path(self.other, self.lost))
+        self.lost.path_visibility = "PUBLIC"
+        self.assertTrue(path_service.can_view_path(self.other, self.lost))
+
+
+class PathEditorPageTests(TestCase):
+    def setUp(self):
+        self.owner = make_user()
+        self.lost = make_report("LOST", owner=self.owner)
+        self.client.force_login(self.owner)
+
+    def post(self, name, body, *args):
+        return self.client.post(reverse(name, args=[self.lost.pk, *args]),
+                                json.dumps(body), content_type="application/json")
+
+    def test_editor_page_opens_for_the_owner(self):
+        r = self.client.get(reverse("maps:path_editor", args=[self.lost.pk]))
+        self.assertContains(r, "Where did you go?")
+        self.assertContains(r, 'id="path-map"')
+
+    def test_add_move_reorder_remove_through_requests(self):
+        r = self.post("maps:path_add", {"lat": 28.9451, "lng": 77.105})
+        self.assertEqual(len(r.json()["points"]), 1)
+        self.post("maps:path_add", {"lat": 28.9452, "lng": 77.105})
+        a, b = [p["id"] for p in self.post("maps:path_add", {"lat": 28.9453, "lng": 77.105})
+                .json()["points"][:2]]
+        r = self.post("maps:path_reorder", {"ids": [b, a] + [p["id"] for p in
+                      path_service.serialize(self.lost)][2:]})
+        self.assertEqual(r.json()["points"][0]["id"], b)
+        r = self.post("maps:path_move", {"lat": 28.946, "lng": 77.104}, b)
+        self.assertEqual(r.json()["points"][0]["lat"], 28.946)
+        r = self.post("maps:path_remove", {}, b)
+        self.assertEqual(len(r.json()["points"]), 2)
+
+    def test_someone_else_gets_an_error_and_nothing_changes(self):
+        self.lost.path_visibility = "PUBLIC"
+        self.lost.save()
+        self.client.force_login(make_user())
+        r = self.post("maps:path_add", {"lat": 28.9451, "lng": 77.105})
+        self.assertEqual(r.status_code, 403)
+        self.assertEqual(self.lost.path_points.count(), 0)
+
+    def test_private_path_page_is_not_found_for_others(self):
+        self.client.force_login(make_user())
+        r = self.client.get(reverse("maps:path_editor", args=[self.lost.pk]))
+        self.assertEqual(r.status_code, 404)
+
+    def test_outside_campus_error_message_comes_back(self):
+        CampusBoundary.objects.create(name="Main", points=SQUARE)
+        r = self.post("maps:path_add", {"lat": 28.99, "lng": 77.105})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("outside campus", r.json()["error"])
