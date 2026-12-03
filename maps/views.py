@@ -45,3 +45,99 @@ def reports_json(request):
 @login_required
 def campus_json(request):
     return JsonResponse(services.campus_data())
+
+
+# ---------------------------------------------------------------------------
+# Visited path editor (P2) and its small data requests (P3)
+import json
+
+from django.http import Http404
+from django.shortcuts import get_object_or_404
+from django.views.decorators.http import require_POST
+
+from reports.services import can_view
+
+from . import path_service
+from .models import Landmark
+
+
+def _path_report(request, report_id):
+    report = get_object_or_404(Report, pk=report_id)
+    if not can_view(request.user, report) or not path_service.can_view_path(request.user, report):
+        raise Http404
+    return report
+
+
+@login_required
+def path_editor(request, report_id):
+    report = _path_report(request, report_id)
+    return render(request, "maps/path_editor.html", {
+        "report": report,
+        "can_edit": path_service.can_edit_path(request.user, report),
+        "landmarks": Landmark.objects.order_by("name"),
+        "points": path_service.serialize(report),
+    })
+
+
+@login_required
+def path_json(request, report_id):
+    report = _path_report(request, report_id)
+    return JsonResponse({"points": path_service.serialize(report),
+                         "canEdit": path_service.can_edit_path(request.user, report)})
+
+
+def _body(request):
+    try:
+        return json.loads(request.body or b"{}")
+    except ValueError:
+        return {}
+
+
+def _num(value):
+    try:
+        return None if value in (None, "") else float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _apply(request, report_id, change):
+    report = _path_report(request, report_id)
+    try:
+        report = change(report, _body(request))
+    except path_service.PathError as e:
+        status = {"ER4": 403, "ER8": 409}.get(e.code, 400)
+        return JsonResponse({"error": e.message, "code": e.code,
+                             "points": path_service.serialize(report)}, status=status)
+    return JsonResponse({"points": path_service.serialize(report)})
+
+
+@login_required
+@require_POST
+def path_add(request, report_id):
+    return _apply(request, report_id, lambda r, b: path_service.add_point(
+        request.user, r, _num(b.get("lat")), _num(b.get("lng")), b.get("landmark")))
+
+
+@login_required
+@require_POST
+def path_move(request, report_id, point_id):
+    def change(r, b):
+        lat, lng = _num(b.get("lat")), _num(b.get("lng"))
+        if lat is None or lng is None:
+            raise path_service.PathError("BAD", "A new position is needed.")
+        return path_service.move_point(request.user, r, point_id, lat, lng)
+    return _apply(request, report_id, change)
+
+
+@login_required
+@require_POST
+def path_remove(request, report_id, point_id):
+    return _apply(request, report_id,
+                  lambda r, b: path_service.remove_point(request.user, r, point_id))
+
+
+@login_required
+@require_POST
+def path_reorder(request, report_id):
+    return _apply(request, report_id,
+                  lambda r, b: path_service.reorder(request.user, r, b.get("ids", [])))

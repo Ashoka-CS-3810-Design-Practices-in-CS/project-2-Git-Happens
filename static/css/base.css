@@ -106,3 +106,25 @@ h1 { margin: 0 0 8px; font-size: 1.6rem; }
              background: none; font-size: 1rem; }
 .small-pin.pin-lost { color: var(--lost); }
 .small-pin.pin-found { color: var(--found); }
+
+/* Visited path editor (P2) */
+.path-layout { display: grid; grid-template-columns: 1fr 300px; gap: 16px; align-items: start; }
+.path-map { height: 65vh; }
+.path-side h2 { margin-top: 0; font-size: 1.05rem; }
+.path-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }
+.path-item { display: flex; justify-content: space-between; align-items: center; gap: 8px;
+             padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.path-name { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.path-tools { display: flex; gap: 4px; flex-shrink: 0; }
+.icon-btn { width: 30px; height: 30px; border: 1px solid #8a94a3; border-radius: 6px; background: #fff;
+            font: inherit; cursor: pointer; }
+.icon-btn:disabled { opacity: .35; cursor: default; }
+.icon-btn:focus-visible { outline: 3px solid #9cc0f5; }
+.step-pin { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+            border-radius: 50%; background: #1d2733; color: #fff; font-weight: 700; font-size: .85rem;
+            border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); flex-shrink: 0; }
+.step-pin.small { width: 22px; height: 22px; font-size: .75rem; box-shadow: none; border: 0; }
+.path-add .row { display: flex; gap: 8px; }
+.path-add select { flex: 1; min-width: 0; padding: 8px 10px; font: inherit; border: 1px solid #8a94a3;
+                   border-radius: 8px; background: #fff; }
+@media (max-width: 760px) { .path-layout { grid-template-columns: 1fr; } .path-map { height: 50vh; } }

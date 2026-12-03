@@ -30,10 +30,14 @@
       <dt>Who sees the location</dt><dd>{{ report.get_location_visibility_display }}</dd>
       {% if report.report_type == "LOST" %}
         <dt>Visited places</dt>
-        <dd>{{ report.path_points.count }} place{{ report.path_points.count|pluralize }}, {{ report.get_path_visibility_display|lower }}</dd>
+        <dd>{{ report.path_points.count }} place{{ report.path_points.count|pluralize }}, {{ report.get_path_visibility_display|lower }}
+          · <a href="{% url 'maps:path_editor' report.pk %}">{% if can_edit %}Edit visited places{% else %}See visited places{% endif %}</a></dd>
       {% endif %}
     {% endif %}
 
+    {% if not is_owner and report.report_type == "LOST" and report.path_visibility == "PUBLIC" and report.path_points.exists %}
+      <dt>Visited places</dt><dd><a href="{% url 'maps:path_editor' report.pk %}">See the places they went</a></dd>
+    {% endif %}
     <dt>Photos</dt>
     <dd>{% if photos %}{{ photos|length }} photo{{ photos|length|pluralize }}{% else %}None{% endif %}</dd>
   </dl>
