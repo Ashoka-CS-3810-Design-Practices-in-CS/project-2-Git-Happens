@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Report a problem · Ashoka Lost and Found{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="small"><a href="{{ back }}">← Back</a></p>
+  <h1>Report a problem</h1>
+  <p class="lead">Tell a moderator what's wrong with {{ what }}. They'll keep, hide or remove it.</p>
+  {% if nothing %}
+    <p>There are no messages from the other person to report.</p>
+  {% else %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for field in form %}{% include "accounts/_field.html" %}{% endfor %}
+      <button type="submit" class="btn">Send to a moderator</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

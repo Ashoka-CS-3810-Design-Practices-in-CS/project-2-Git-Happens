@@ -11,7 +11,7 @@ from . import services
 @login_required
 def campus_map(request):
     """The campus map (M2). The list under it works even if the map can't load (M4)."""
-    reports = (Report.objects.filter(status__in=ACTIVE)
+    reports = (Report.objects.filter(status__in=ACTIVE, is_hidden=False)
                .select_related("category", "landmark").order_by("-created_at"))
     rtype = request.GET.get("type")
     if rtype in ("LOST", "FOUND"):

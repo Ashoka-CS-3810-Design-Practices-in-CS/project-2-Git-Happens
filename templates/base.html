@@ -14,6 +14,8 @@
       {% if user.is_authenticated %}
         <a href="{% url 'maps:map' %}">Map</a>
         <a href="{% url 'reports:mine' %}">My reports</a>
+        <a href="{% url 'messaging:inbox' %}">Chats</a>
+        {% if user.role == "MODERATOR" or user.role == "ADMIN" or user.is_superuser %}<a href="{% url 'moderation:queue' %}">Moderation</a>{% endif %}
         <span class="who">{{ user.first_name|default:user.email }}</span>
         <form method="post" action="{% url 'accounts:logout' %}" class="inline">
           {% csrf_token %}<button type="submit" class="link">Log out</button>

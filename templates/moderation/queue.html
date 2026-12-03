@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Moderation · Ashoka Lost and Found{% endblock %}
+{% block content %}
+<div class="matches-page">
+  <h1>Moderation</h1>
+  <p class="lead">Posts and messages people have flagged, oldest first. One decision answers every flag on the same thing.</p>
+
+  {% if items %}
+    <ul class="match-list">
+      {% for it in items %}{% with f=it.flag %}
+        <li class="card flag-card">
+          <div class="match-head">
+            <div>
+              {% if f.report_id %}
+                <span class="kind kind-{{ f.report.report_type|lower }}">Report</span>
+                <a class="row-title" href="{% url 'reports:detail' f.report.pk %}">{{ f.report.title }}</a>
+                <p class="small">by {{ f.report.owner.first_name|default:"a member" }} · {{ f.report.get_status_display }}</p>
+                <blockquote>{{ f.report.description|truncatechars:240 }}</blockquote>
+              {% else %}
+                <span class="kind kind-lost">Message</span>
+                <span class="small">in a chat about "{{ f.message.conversation.report.title }}", by {{ f.message.sender.first_name|default:"a member" }}</span>
+                <blockquote>{{ f.message.body|truncatechars:240 }}</blockquote>
+              {% endif %}
+            </div>
+            <span class="badge badge-match_pending">{{ it.count }} flag{{ it.count|pluralize }}</span>
+          </div>
+          <p class="small"><strong>{{ f.get_reason_display }}</strong>{% if f.details %}: "{{ f.details }}"{% endif %} · flagged {{ f.created_at|date:"j M, g:i A" }}</p>
+          <form method="post" action="{% url 'moderation:decide' f.pk %}" class="decision">
+            {% csrf_token %}
+            <label for="reason-{{ f.pk }}" class="label-like">Reason (shown to the poster if you hide or remove)</label>
+            <input id="reason-{{ f.pk }}" name="reason" maxlength="500" placeholder="e.g. This is an advert, not a found item">
+            <div class="actions">
+              <button class="btn btn-secondary" name="decision" value="KEPT">Keep</button>
+              <button class="btn" name="decision" value="HIDDEN">Hide</button>
+              <button class="btn btn-lost" name="decision" value="REMOVED">Remove</button>
+            </div>
+          </form>
+        </li>
+      {% endwith %}{% endfor %}
+    </ul>
+  {% else %}
+    <section class="card empty"><p>Nothing to review. 🎉</p></section>
+  {% endif %}
+
+  {% if decisions %}
+    <h2>Recent decisions</h2>
+    <ul class="report-list">
+      {% for d in decisions %}
+        <li class="report-row">
+          <div class="row-main">
+            <span class="row-title">{% if d.report_id %}Report: {{ d.report.title }}{% else %}Message: {{ d.message.body|truncatechars:50 }}{% endif %}</span>
+            <span class="small">{{ d.get_status_display }} by {{ d.reviewed_by.first_name|default:"a moderator" }} · {{ d.reviewed_at|date:"j M, g:i A" }}{% if d.decision_reason %} · "{{ d.decision_reason }}"{% endif %}</span>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</div>
+{% endblock %}

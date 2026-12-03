@@ -9,5 +9,7 @@ urlpatterns = [
     path("reports/", include("reports.urls")),
     path("map/", include("maps.urls")),
     path("matches/", include("matching.urls")),
+    path("chats/", include("messaging.urls")),
+    path("moderation/", include("moderation.urls")),
     path("admin/", admin.site.urls),
 ]

@@ -45,6 +45,19 @@
   {% if is_owner and report.status != "CLOSED" and report.status != "EXPIRED" %}
     <p><a class="btn btn-secondary" href="{% url 'matching:possible' report.pk %}">Possible matches{% if match_count %} ({{ match_count }}){% endif %}</a></p>
   {% endif %}
+  {% if report.is_hidden %}
+    <p class="map-message">A moderator has hidden this report, so other people can't see it.</p>
+  {% endif %}
+  {% if can_contact %}
+    <form method="post" action="{% url 'messaging:start' report.pk %}" class="inline">
+      {% csrf_token %}<button class="btn" type="submit">Contact reporter</button>
+    </form>
+  {% endif %}
+  {% if is_owner and chats %}
+    <p class="small">Chats about this report:
+      {% for c in chats %}<a href="{% url 'messaging:chat' c.pk %}">chat {{ forloop.counter }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+    </p>
+  {% endif %}
   {% if can_flag_match %}
     <div class="actions"><a class="btn btn-found" href="{% url 'matching:flag' report.pk %}">This may be your item</a></div>
   {% endif %}
@@ -81,5 +94,6 @@
   </section>
 {% endif %}
 
-<p class="small"><a href="{% url 'reports:mine' %}">Back to my reports</a></p>
+<p class="small"><a href="{% url 'reports:mine' %}">Back to my reports</a>
+  {% if not is_owner %} · <a href="{% url 'moderation:flag_report' report.pk %}">Report this post</a>{% endif %}</p>
 {% endblock %}

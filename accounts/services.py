@@ -19,6 +19,12 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
 
+def is_moderator(user):
+    """Moderators and admins can review flags (FR12). Roles are set by the admin."""
+    return user.is_authenticated and (
+        user.is_superuser or user.role in (user.Role.MODERATOR, user.Role.ADMIN))
+
+
 def is_ashoka_email(email):
     domain = settings.ALLOWED_EMAIL_DOMAIN
     return email.strip().lower().endswith("@" + domain)

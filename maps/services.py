@@ -6,6 +6,7 @@ the owner allows (FR11). Hidden locations are left out completely.
 """
 from decimal import Decimal, InvalidOperation
 
+from django.db.models import Q
 from django.urls import reverse
 
 from reports.models import Report
@@ -33,6 +34,7 @@ def parse_box(text):
 
 def reports_for_map(user, box=None, report_type=None, category_id=None):
     qs = (Report.objects.filter(status__in=ACTIVE)
+          .filter(Q(is_hidden=False) | Q(owner_id=user.pk))
           .select_related("category", "landmark", "owner"))
     if report_type in ("LOST", "FOUND"):
         qs = qs.filter(report_type=report_type)

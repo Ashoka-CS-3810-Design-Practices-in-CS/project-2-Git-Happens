@@ -65,6 +65,8 @@ class Report(models.Model):
 
     status = models.CharField(max_length=25, choices=Status.choices,
                               default=Status.OPEN)
+    is_hidden = models.BooleanField(default=False,
+                                    help_text="Hidden by a moderator (FR12): only the owner sees it")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

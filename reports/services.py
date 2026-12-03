@@ -53,8 +53,12 @@ def can_mark_recovered(user, report):
 
 
 def can_view(user, report):
-    """Owners always see their reports; others only see ones still in play."""
-    return is_owner(user, report) or report.status not in {S.CLOSED, S.EXPIRED}
+    """Owners always see their reports; others only see ones still in play.
+    A report hidden by a moderator is seen only by its owner and moderators."""
+    from accounts.services import is_moderator
+    if is_owner(user, report) or is_moderator(user):
+        return True
+    return not report.is_hidden and report.status not in {S.CLOSED, S.EXPIRED}
 
 
 def visible_location(user, report):
