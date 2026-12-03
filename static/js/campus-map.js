@@ -60,7 +60,7 @@
           ? `${data.reports.length} report${data.reports.length === 1 ? "" : "s"} in view`
           : "No reports in this part of the map";
       })
-      .catch(() => fail("Reports couldn't be loaded on the map."));
+      .catch((e) => fail("Reports couldn't be loaded on the map. " + (e instanceof TypeError ? LFHttp.offline : e.message)));
   }
   map.on("moveend", () => { clearTimeout(timer); timer = setTimeout(loadPins, 250); });
 

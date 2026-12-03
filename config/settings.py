@@ -25,7 +25,10 @@ import os
 SECRET_KEY = os.environ["SECRET_KEY"]
 DEBUG = os.environ.get("DEBUG", "False") == "True"
 
-ALLOWED_HOSTS = []
+# Which web addresses may serve the site. On the live site set ALLOWED_HOSTS in
+# the environment, e.g. "lostfound.ap-south-1.elasticbeanstalk.com"
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get(
+    "ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 
 
 # Application definition
@@ -55,6 +58,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'config.errors.AppErrorMiddleware',  # U2: clear error pages and JSON errors
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -143,3 +147,6 @@ LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "accounts:login"
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 3  # verification links work for 3 days
+
+# U2: a friendly page when a form has expired
+CSRF_FAILURE_VIEW = "config.errors.csrf_failure"

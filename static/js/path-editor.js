@@ -22,12 +22,12 @@
       method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
       body: JSON.stringify(body || {})
-    }).then(r => r.json().then(data => ({ ok: r.ok, data })))
+    }).then(LFHttp.read)
       .then(({ ok, data }) => {
         if (data.points) { points = data.points; render(); }
         if (!ok) say(data.error || "That change couldn't be saved.");
       })
-      .catch(() => say("That change couldn't be saved. Check your connection and try again."));
+      .catch(() => say(LFHttp.offline));
   }
 
   // ---- map (optional) ----

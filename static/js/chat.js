@@ -59,8 +59,8 @@
       const data = new FormData(form);
       fetch(cfg.dataset.sendUrl, { method: "POST", body: data, credentials: "same-origin",
                                    headers: { "Accept": "application/json" } })
-        .then(r => r.json().then(d => ({ ok: r.ok, d })))
-        .then(({ ok, d }) => {
+        .then(LFHttp.read)
+        .then(({ ok, data: d }) => {
           if (!ok) {
             err.textContent = d.error || "Your message couldn't be sent.";
             err.hidden = false;
@@ -71,7 +71,7 @@
           add(d.message);
           scrollDown();
         })
-        .catch(() => { err.textContent = "Your message couldn't be sent. Check your connection."; err.hidden = false; });
+        .catch(() => { err.textContent = LFHttp.offline; err.hidden = false; });
     });
     box.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }

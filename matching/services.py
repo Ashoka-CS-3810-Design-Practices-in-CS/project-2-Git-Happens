@@ -13,6 +13,7 @@ from decimal import Decimal
 
 from django.db import IntegrityError, transaction
 
+from config.errors import AppError
 from messaging.models import Conversation, ConversationParticipant
 from reports.models import Report
 from reports.services import EDITABLE, change_status
@@ -24,11 +25,8 @@ S = Report.Status
 M = MatchSuggestion.Status
 
 
-class MatchError(Exception):
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
-        self.message = message
+class MatchError(AppError):
+    pass
 
 
 def suggestions_for(report):

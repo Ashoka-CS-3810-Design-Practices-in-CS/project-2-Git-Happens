@@ -160,3 +160,30 @@ h1 { margin: 0 0 8px; font-size: 1.6rem; }
                   border-radius: 8px; margin-bottom: 8px; }
 #id_reason div, #id_message div { margin-bottom: 4px; }
 #id_reason label, #id_message label { display: flex; gap: 8px; align-items: baseline; font-weight: 400; }
+
+/* Error pages (U2) */
+.error p { margin: 0; }
+.error-page .error-code { margin: 0 0 4px; color: var(--muted); font-size: .9rem; }
+
+/* Accessibility and phones (U3) */
+.skip-link { position: absolute; left: 8px; top: -60px; z-index: 2000; padding: 8px 14px;
+             background: var(--ink); color: #fff; border-radius: 8px; font-weight: 600; }
+.skip-link:focus { top: 8px; }
+main:focus { outline: none; }
+a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible,
+input[type="radio"]:focus-visible, input[type="checkbox"]:focus-visible {
+  outline: 3px solid #1f5fbf; outline-offset: 2px; border-radius: 4px; }
+.field select:focus, .field textarea:focus { outline: 3px solid #9cc0f5; border-color: var(--accent); }
+nav a[aria-current="page"] { font-weight: 700; color: var(--ink); }
+.btn, .link, nav a { min-height: 24px; }
+@media (max-width: 600px) {
+  .site-header { flex-wrap: wrap; gap: 8px; }
+  nav { flex-wrap: wrap; gap: 6px 14px; }
+  .page { margin: 16px auto; }
+  .card { padding: 16px; }
+  .btn { padding: 12px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important;
+                           scroll-behavior: auto !important; }
+}

@@ -9,6 +9,7 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
+from config.errors import AppError
 from reports.models import Report
 from reports.services import EDITABLE, is_owner
 
@@ -17,11 +18,8 @@ from .models import PATH_STEP, Landmark, PathPoint, is_on_campus
 MAX_POINTS = 30
 
 
-class PathError(Exception):
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
-        self.message = message
+class PathError(AppError):
+    pass
 
 
 def can_edit_path(user, report):
