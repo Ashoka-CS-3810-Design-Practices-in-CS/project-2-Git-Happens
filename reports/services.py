@@ -157,3 +157,8 @@ def mark_recovered(user, report):
     _require(report.status in ACTIVE, "ER8", "This report is already finished.")
     _set_status(report, S.RECOVERED, user, note="Marked recovered by owner")
     return report
+
+
+def change_status(report, new_status, user, note=""):
+    """Public name for other apps (matching, recovery) to change a status with history."""
+    _set_status(report, new_status, user, note)

@@ -7,6 +7,8 @@ from django.views.decorators.http import require_POST
 
 from . import services
 from .forms import ReportForm
+from matching.services import suggestions_for
+
 from .models import Report
 
 
@@ -43,6 +45,10 @@ def report_detail(request, pk):
         "can_close": services.can_close(user, report),
         "can_mark_recovered": services.can_mark_recovered(user, report),
         "photos": report.photos.all(),
+        "match_count": len(suggestions_for(report)) if services.is_owner(user, report) else 0,
+        "can_flag_match": (not services.is_owner(user, report)
+                           and report.report_type == Report.Type.LOST
+                           and report.status in services.EDITABLE),
         "history": report.status_history.all() if services.is_owner(user, report) else [],
     }
     return render(request, "reports/report_detail.html", context)

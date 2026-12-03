@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}This may be your item · {{ lost.title }}{% endblock %}
+{% block content %}
+<section class="card">
+  <p class="small"><a href="{% url 'reports:detail' lost.pk %}">← {{ lost.title }}</a></p>
+  <h1>This may be your item</h1>
+  <p class="lead">Tell the owner that something you found might be their <strong>{{ lost.title }}</strong>.
+    They'll see your found report as a possible match.</p>
+  {% if mine %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% include "accounts/_field.html" with field=form.found_report %}
+      <button type="submit" class="btn btn-found">Send to the owner</button>
+    </form>
+  {% else %}
+    <p>You need to post a found report first, so the owner can see what you found.</p>
+    <a class="btn btn-found" href="{% url 'reports:create' %}?type=FOUND">Report a found item</a>
+  {% endif %}
+</section>
+{% endblock %}
