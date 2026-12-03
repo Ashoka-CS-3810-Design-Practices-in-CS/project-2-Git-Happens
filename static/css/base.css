@@ -81,3 +81,28 @@ h1 { margin: 0 0 8px; font-size: 1.6rem; }
 #id_report_type { display: flex; gap: 20px; }
 #id_report_type label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; }
 .field input[type="radio"], .field input[type="checkbox"] { width: auto; margin: 0; }
+
+/* Campus map (M2-M4) */
+.page:has(.map-page) { max-width: 960px; }
+.map-page h2 { font-size: 1.15rem; margin: 20px 0 8px; }
+.page-head { flex-wrap: wrap; gap: 12px; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+.filters label { display: flex; flex-direction: column; font-weight: 600; font-size: .9rem; gap: 4px; }
+.filters select { padding: 8px 10px; font: inherit; border: 1px solid #8a94a3; border-radius: 8px;
+                  background: #fff; }
+.campus-map { height: 60vh; min-height: 320px; border: 1px solid var(--line); border-radius: 12px; }
+.location-map { height: 300px; border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; }
+.map-message { padding: 10px 14px; border-radius: 8px; background: #fff4d6; margin: 0 0 12px; }
+.map-legend { margin: 6px 0 0; }
+.label-like { display: block; font-weight: 600; margin-bottom: 4px; }
+.pin { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+       border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff;
+       box-shadow: 0 1px 4px rgba(0,0,0,.35); font-size: 16px; line-height: 1; }
+.pin > * { transform: rotate(45deg); }
+.pin-lost { background: var(--lost); }
+.pin-found { background: var(--found); }
+.leaflet-marker-icon .pin { transform: rotate(-45deg); }
+.small-pin { width: auto; height: auto; transform: none; border: 0; box-shadow: none;
+             background: none; font-size: 1rem; }
+.small-pin.pin-lost { color: var(--lost); }
+.small-pin.pin-found { color: var(--found); }
