@@ -32,6 +32,7 @@ jobs:
       SECRET_KEY: test-only-not-secret
       DEBUG: "False"
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/lostfound_test
+      REQUIRE_BROWSER_TESTS: "1"
 
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +43,10 @@ jobs:
           cache: pip
 
       - name: Install packages
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Install the browser for the browser tests (T3, T4)
+        run: python -m playwright install --with-deps chromium
 
       - name: Check for missing database changes
         run: python manage.py makemigrations --check --dry-run
