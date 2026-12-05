@@ -1,18 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="card">
-  {% if user.is_authenticated %}
-    <h1>Hi {{ user.first_name|default:"there" }}</h1>
-    <p class="lead">You're logged in. The campus map comes next. For now you can post a report or see yours.</p>
-    <div class="actions">
-      <a class="btn btn-lost" href="{% url 'reports:create' %}?type=LOST">I lost something</a>
-      <a class="btn btn-found" href="{% url 'reports:create' %}?type=FOUND">I found something</a>
-    </div>
-  {% else %}
-    <h1>Lost. Found. Back.</h1>
-    <p class="lead">Report lost and found items on the Ashoka campus map.</p>
-    <a class="btn" href="{% url 'accounts:login' %}">Log in</a>
-    <a class="btn btn-secondary" href="{% url 'accounts:signup' %}">Sign up</a>
-  {% endif %}
+<section class="hero">
+  <h1 class="hero-title">Lost.<br>Found.<br><span class="back">Back.</span></h1>
+  <div class="hero-form">
+    <p class="lead">Ashoka's campus lost and found. Report lost and found items on the campus map, and we'll suggest likely matches.</p>
+    <a class="btn btn-wide" href="{% url 'accounts:login' %}">Log in <span aria-hidden="true">→</span></a>
+    <p class="hero-alt"><a href="{% url 'accounts:signup' %}">Sign up</a></p>
+  </div>
 </section>
 {% endblock %}

@@ -3,7 +3,7 @@
 {% load static %}
 {% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
 {% block content %}
-<section class="card">
+<section class="card report-form">
   <h1>{% if editing %}Edit report{% else %}Report an item{% endif %}</h1>
   <p class="lead">{% if editing %}Change what you need and save.{% else %}The more detail you give, the better the matches.{% endif %}</p>
   <form method="post" enctype="multipart/form-data" novalidate>
@@ -37,8 +37,10 @@
             data-already="{{ existing_photos|length|default:0 }}"></ul>
       {% endif %}
     {% endfor %}
-    <button type="submit" class="btn">{% if editing %}Save changes{% else %}Post report{% endif %}</button>
+    <div class="actions">
+    <button type="submit" class="btn">{% if editing %}Save changes{% else %}Post report{% endif %} <span aria-hidden="true">→</span></button>
     <a class="btn btn-secondary" href="{% if editing %}{% url 'reports:detail' report.pk %}{% else %}{% url 'reports:mine' %}{% endif %}">Cancel</a>
+    </div>
   </form>
   {# Remove buttons use their own small forms, so they can sit inside the main one #}
   {% for p in existing_photos %}
