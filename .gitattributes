@@ -1,0 +1,6 @@
+# Scripts that run on the Linux server must keep Linux line endings,
+# even when committed from Windows (E3)
+*.sh text eol=lf
+.platform/** text eol=lf
+.ebextensions/** text eol=lf
+Procfile text eol=lf

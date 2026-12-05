@@ -27,7 +27,8 @@ def display_name(user):
 
 
 def is_participant(user, chat):
-    return user.is_authenticated and chat.memberships.filter(user=user).exists()
+    from reports.visibility import can_read_chat   # privacy lives in one place (V1)
+    return can_read_chat(user, chat)
 
 
 def is_read_only(chat):

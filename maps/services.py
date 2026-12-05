@@ -1,4 +1,4 @@
-"""Map data (the part of M1 the map needs).
+"""Map data (M1).
 
 Sends only what the map on screen needs: open reports inside the visible
 box, matching the filters, at most 500, and never more of a location than
@@ -6,11 +6,9 @@ the owner allows (FR11). Hidden locations are left out completely.
 """
 from decimal import Decimal, InvalidOperation
 
-from django.db.models import Q
 from django.urls import reverse
 
-from reports.models import Report
-from reports.services import ACTIVE, visible_location
+from reports.services import visible_location
 
 from .models import CampusBoundary, Landmark
 
@@ -32,22 +30,18 @@ def parse_box(text):
     return s, w, n, e
 
 
-def reports_for_map(user, box=None, report_type=None, category_id=None):
-    qs = (Report.objects.filter(status__in=ACTIVE)
-          .filter(Q(is_hidden=False) | Q(owner_id=user.pk))
-          .select_related("category", "landmark", "owner"))
-    if report_type in ("LOST", "FOUND"):
-        qs = qs.filter(report_type=report_type)
-    if category_id:
-        qs = qs.filter(category_id=category_id)
-    if box:
-        s, w, n, e = box
-        # Uses the (latitude, longitude) index. A report shown at its landmark
-        # (Landmark only) may sit just outside the box; that's fine at campus size.
-        qs = qs.filter(latitude__range=(s, n), longitude__range=(w, e))
+def reports_for_map(user, box=None, report_type=None, category_id=None, **filters):
+    """Pins for the part of the map on screen (M1, A3).
+
+    Same filters as the browse list (reports/filters.py): type, category,
+    status, dates, landmark, words. Only reports still in play, at most
+    500, and never more of a location than the owner allows (FR11).
+    """
+    from reports.filters import search
+    qs = search(user, type=report_type or "", category=category_id, box=box, **filters)
 
     pins = []
-    for r in qs.order_by("-created_at")[:MAX_PINS]:
+    for r in qs[:MAX_PINS]:
         loc = visible_location(user, r)
         if loc["lat"] is None:
             continue

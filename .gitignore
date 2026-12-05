@@ -17,6 +17,7 @@ env/
 
 # Django
 db.sqlite3
+/private_uploads/
 /staticfiles/
 /media/
 *.log

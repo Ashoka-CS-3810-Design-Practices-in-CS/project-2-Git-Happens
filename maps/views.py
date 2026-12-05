@@ -37,9 +37,13 @@ def reports_json(request):
         except services.BadBox as e:
             return JsonResponse({"error": str(e)}, status=400)
     cat = request.GET.get("category")
+    # The other filters from the browse list (R5): status, dates, landmark, words
+    from reports.filters import FilterForm
+    extra = {k: v for k, v in FilterForm(request.GET).filters().items()
+             if k in ("q", "status", "date_from", "date_to", "landmark")}
     pins = services.reports_for_map(
         request.user, box=box, report_type=request.GET.get("type"),
-        category_id=int(cat) if cat and cat.isdigit() else None)
+        category_id=int(cat) if cat and cat.isdigit() else None, **extra)
     return JsonResponse({"reports": pins, "limit": services.MAX_PINS})
 
 

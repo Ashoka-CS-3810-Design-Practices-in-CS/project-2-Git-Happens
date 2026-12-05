@@ -5,3 +5,6 @@ psycopg==3.3.9
 psycopg-binary==3.3.9
 python-dotenv==1.2.4
 sqlparse==0.6.1
+boto3>=1.35,<2        # photos in the private S3 bucket (F1, F2)
+Pillow>=11.0          # photo checks and removing hidden GPS data (F1)
+gunicorn>=23.0        # web server on Elastic Beanstalk (E3)

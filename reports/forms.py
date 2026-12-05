@@ -12,12 +12,36 @@ class DateTimeInput(forms.DateTimeInput):
         super().__init__(format="%Y-%m-%dT%H:%M", **kwargs)
 
 
+class MultipleFileInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class MultipleFileField(forms.FileField):
+    """Several files in one box (Django's own pattern for multiple uploads)."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("widget", MultipleFileInput(attrs={
+            "accept": "image/jpeg,image/png,image/webp", "multiple": True}))
+        kwargs.setdefault("required", False)
+        super().__init__(*args, **kwargs)
+
+    def clean(self, data, initial=None):
+        single = super().clean
+        if isinstance(data, (list, tuple)):
+            return [single(d, initial) for d in data if d]
+        return [single(data, initial)] if data else []
+
+
 class ReportForm(forms.ModelForm):
-    """Create and edit form (basic version; the map picker M3 and photos F3 plug in later).
+    """Create and edit form (R2), with the map picker (M3) and photos (F3).
 
     The location is a landmark, or a latitude and longitude. If only a landmark
     is chosen, its position is used as the pin.
     """
+    photos = MultipleFileField(
+        label="Photos (optional)",
+        help_text="Up to 5 photos, JPEG, PNG or WebP, at most 10 MB each. "
+                  "Hidden data such as the phone's GPS position is removed.")
     latitude = forms.DecimalField(max_digits=9, decimal_places=6, required=False,
                                   widget=forms.NumberInput(attrs={"step": "0.000001"}))
     longitude = forms.DecimalField(max_digits=9, decimal_places=6, required=False,
@@ -42,6 +66,11 @@ class ReportForm(forms.ModelForm):
             "title": "For example: Blue Milton water bottle",
             "event_start": "When you last had it, or when you found it.",
             "held_at": "For example: Security desk at the main gate. Leave empty for lost items.",
+            "location_visibility": "Exact: others see your pin. Landmark only: they see the "
+                                   "nearest place, not the spot. Hidden: only you see it, and "
+                                   "the report is left off other people's map.",
+            "path_visibility": "Lost items only. Private: only you see the places you went. "
+                               "Public: people who open your report can see them too.",
         }
         widgets = {
             "report_type": forms.RadioSelect,

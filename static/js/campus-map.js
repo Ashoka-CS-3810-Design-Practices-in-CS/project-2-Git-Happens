@@ -48,6 +48,8 @@
     if (filters.type) params.set("type", filters.type);
     if (filters.category) params.set("category", filters.category);
     const id = ++lastRequest;
+    const counter = document.getElementById("map-count");
+    if (counter) counter.textContent = "Loading reports…";   // U1: loading state
     LF.getJSON(el.dataset.reportsUrl + "?" + params)
       .then(data => {
         if (id !== lastRequest) return; // an older answer arrived late

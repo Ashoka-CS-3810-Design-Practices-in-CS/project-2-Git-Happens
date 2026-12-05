@@ -1,0 +1,193 @@
+# Local database and going live on AWS
+
+Tasks S4, E1, E2, E3 and E4. Every command is for **Windows PowerShell**. Lines like `<this>` are values you fill in.
+
+We decided on **PostgreSQL** on both laptops and AWS (A4 used it, and CI already runs on it), with **Python 3.13** and **Django 6.1.3**. Elastic Beanstalk has a Python 3.13 platform on Amazon Linux 2023.
+
+---
+
+## S4. The same database on your laptop
+
+1. Install PostgreSQL for Windows from postgresql.org (the EnterpriseDB installer). Keep port 5432 and remember the password you give the `postgres` user.
+2. Make the database:
+
+   ```powershell
+   & "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -c "CREATE DATABASE lostfound;"
+   ```
+
+   (Change `17` to the version you installed.)
+3. In the project folder:
+
+   ```powershell
+   py -3.13 -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   Copy-Item .env.example .env
+   notepad .env      # set SECRET_KEY and the password in DATABASE_URL
+   python manage.py migrate
+   python manage.py import_campus
+   python manage.py load_demo_data --password <pick a password>
+   python manage.py runserver
+   ```
+
+   If PowerShell refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+
+---
+
+## Before AWS: the tools and a spending limit
+
+```powershell
+winget install Amazon.AWSCLI
+pip install awsebcli
+aws configure          # your access key, secret key, region ap-south-1, output json
+```
+
+In the AWS console, open **Billing → Budgets** and make a budget of a few dollars with an email alert, so nothing is charged by surprise. Use the smallest sizes below and delete everything after grading (last section).
+
+Pick a name for the photo bucket (it must be unique in the world) and keep it in a variable for the commands below:
+
+```powershell
+$Bucket = "ashoka-lostfound-photos-<your initials>"
+$Region = "ap-south-1"
+```
+
+---
+
+## E2. Private S3 bucket for photos
+
+```powershell
+aws s3api create-bucket --bucket $Bucket --region $Region --create-bucket-configuration LocationConstraint=$Region
+aws s3api put-public-access-block --bucket $Bucket --public-access-block-configuration file://deploy/s3-public-access-block.json
+aws s3api put-bucket-encryption --bucket $Bucket --server-side-encryption-configuration file://deploy/s3-encryption.json
+aws s3api get-public-access-block --bucket $Bucket     # all four should be true
+```
+
+Nobody can open a file in this bucket directly. The app checks who is asking, then gives them a link that works for 15 minutes.
+
+---
+
+## E1. Database on AWS (RDS, Mumbai)
+
+In the console, switch the region (top right) to **Asia Pacific (Mumbai) ap-south-1**, then **RDS → Create database**:
+
+| Setting | Choose |
+| --- | --- |
+| Creation method | Standard create |
+| Engine | PostgreSQL (default version) |
+| Template | Free tier if it is offered, otherwise Dev/Test |
+| DB instance identifier | `lostfound-db` |
+| Master username | `lostfound_admin` |
+| Master password | letters and digits only (other characters break the address below) |
+| Instance class | db.t4g.micro (or db.t3.micro) |
+| Storage | 20 GiB gp3, storage autoscaling off |
+| Public access | **No** |
+| VPC security group | Create new, name `lostfound-db-sg` |
+| Additional configuration → Initial database name | `lostfound` |
+| Backups | 1 day is enough |
+
+When it shows **Available**, copy its **Endpoint**. Then open the security group `lostfound-db-sg` → **Edit inbound rules** → make the PostgreSQL (5432) rule's source `172.31.0.0/16` (only servers inside your own AWS network; the database stays off the internet).
+
+Your database address is:
+
+```
+postgres://lostfound_admin:<password>@<endpoint>:5432/lostfound
+```
+
+---
+
+## E3. The app on Elastic Beanstalk
+
+From the project folder, on `main` after everything is merged:
+
+```powershell
+eb init lost-and-found -p python-3.13 -r ap-south-1
+```
+
+If it says the platform isn't found, run `eb platform list` and use the line that says *Python 3.13 running on 64bit Amazon Linux 2023*. Say **yes** to SSH and let it make a key pair (you need it once, below).
+
+Make the secret key and create the site (one server, no load balancer, to keep it cheap). The `--cname` fixes the web address, so `ALLOWED_HOSTS` is known in advance:
+
+```powershell
+$Secret = python -c "import secrets; print(secrets.token_urlsafe(50))"
+$Cname  = "ashoka-lostfound"     # becomes ashoka-lostfound.ap-south-1.elasticbeanstalk.com
+$Db     = "postgres://lostfound_admin:<password>@<endpoint>:5432/lostfound"
+
+eb create lostfound-env --single --instance_types t3.micro --cname $Cname `
+  --envvars "SECRET_KEY=$Secret,DATABASE_URL=$Db,ALLOWED_HOSTS=$Cname.ap-south-1.elasticbeanstalk.com,CSRF_TRUSTED_ORIGINS=http://$Cname.ap-south-1.elasticbeanstalk.com,AWS_STORAGE_BUCKET_NAME=$Bucket"
+```
+
+Each deploy then does, by itself (`.ebextensions/01_django.config` and `.platform/`):
+
+- `migrate` (database updates) on one server, and `collectstatic`
+- nginx serves `/static/` and accepts uploads up to 60 MB (5 photos × 10 MB)
+- the health check uses `/health/`
+- cron jobs: `retry_matching` every 15 minutes and `expire_reports` every day at 03:00 IST
+
+**Let the server use the bucket.** The server signs in to S3 with its instance role, so no AWS keys are stored in the app:
+
+```powershell
+(Get-Content deploy/s3-app-policy.json) -replace "BUCKET_NAME", $Bucket | Set-Content $env:TEMP\s3-policy.json
+aws iam put-role-policy --role-name aws-elasticbeanstalk-ec2-role --policy-name LostFoundPhotos --policy-document file://$env:TEMP\s3-policy.json
+```
+
+**Load the campus map and make an admin account** (once):
+
+```powershell
+eb ssh
+```
+
+then, on the server:
+
+```bash
+sudo /var/app/venv/*/bin/python /var/app/current/scripts/eb_job.py import_campus
+sudo /var/app/venv/*/bin/python /var/app/current/scripts/eb_job.py createsuperuser
+exit
+```
+
+Log in to `/admin/` with that account to set someone's role to Moderator.
+
+**Emails (open question, decide together).** Until the email settings are set, sign-up links only go to the server log (`eb logs`). For the demo, the simplest is a Gmail account with an app password:
+
+```powershell
+eb setenv EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend EMAIL_HOST=smtp.gmail.com EMAIL_PORT=587 EMAIL_HOST_USER=<address> EMAIL_HOST_PASSWORD=<app password> "DEFAULT_FROM_EMAIL=Ashoka Lost and Found <address>"
+```
+
+Amazon SES also works, but new SES accounts can only send to addresses you have verified first.
+
+**Later deploys:** commit, then `eb deploy`. `eb status` shows the address, `eb logs` the errors, `eb open` opens the site.
+
+---
+
+## E4. Check the live site, start to finish
+
+Do this on a laptop **and** a phone, with two accounts (two browsers, or one private window):
+
+| # | Check | Works? |
+| --- | --- | --- |
+| 1 | `http://<cname>.ap-south-1.elasticbeanstalk.com/health/` shows `ok` | |
+| 2 | Sign up with an Ashoka email; a non-Ashoka email is refused; the link arrives and logs you in | |
+| 3 | Map loads with the campus outline and pins; filters work | |
+| 4 | Post a **lost** report with 2 photos and a pin; the photos show on the report page | |
+| 5 | A wrong file (a PDF) or a 6th photo gives a clear message and keeps the form | |
+| 6 | Add 3 visited places, drag one, reorder, reload: the order stays | |
+| 7 | Second account posts a matching **found** report: within seconds it appears under Possible matches | |
+| 8 | Accept the match; the chat opens; messages arrive in both browsers within 15 seconds | |
+| 9 | Owner taps **I got it back**, finder taps **I handed it over**: both reports Recovered, chat read-only | |
+| 10 | Browse page filters by category, date and landmark | |
+| 11 | Flag a report; the moderator account hides it with a reason | |
+| 12 | Open a photo link, wait 15 minutes, reload it: it no longer works | |
+| 13 | `eb ssh`, then `sudo cat /var/log/lostfound-jobs.log` shows the 15-minute matching job running | |
+
+When it all works, put the link in the README (**Live site**) and in the Tracker (E4).
+
+---
+
+## After grading: delete everything
+
+```powershell
+eb terminate lostfound-env
+aws s3 rm s3://$Bucket --recursive
+aws s3api delete-bucket --bucket $Bucket
+```
+
+Then delete `lostfound-db` in the RDS console (no final snapshot).

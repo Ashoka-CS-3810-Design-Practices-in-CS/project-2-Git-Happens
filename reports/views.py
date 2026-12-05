@@ -1,13 +1,21 @@
-"""Report pages (R3) connected to the report rules (R4)."""
+"""Report pages (R3) connected to the report rules (R4), plus photos (F1-F3),
+the handover panel (L3), reopening (L1) and the browse list (R6)."""
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from . import services
+from .filters import FilterForm, search
 from .forms import ReportForm
 from matching.services import suggestions_for
+from media import services as photos
+from recovery.services import panel_for
+
+from .visibility import can_see_photos
 
 from .models import Report
 
@@ -56,7 +64,9 @@ def report_detail(request, pk):
         "can_edit": services.can_edit(user, report),
         "can_close": services.can_close(user, report),
         "can_mark_recovered": services.can_mark_recovered(user, report),
-        "photos": report.photos.all(),
+        "photos": report.photos.all() if can_see_photos(user, report) else [],
+        "handover": panel_for(user, report),
+        "can_reopen": services.can_reopen(user, report),
         "can_contact": (not services.is_owner(user, report)
                         and report.status in services.ACTIVE),
         "chats": _chat_links(user, report),
@@ -69,15 +79,25 @@ def report_detail(request, pk):
     return render(request, "reports/report_detail.html", context)
 
 
+PHOTO_RETRY = "Please choose your photos again (browsers can't keep them after an error)."
+
+
 @login_required
 def report_create(request):
-    form = ReportForm(request.POST or None,
+    form = ReportForm(request.POST or None, request.FILES or None,
                       initial={"report_type": request.GET.get("type", "LOST")})
     if request.method == "POST" and form.is_valid():
         try:
-            report = services.create_report(request.user, form.cleaned_data)
-        except services.ReportError as e:
-            form.add_error(None, e.message)
+            # The report and its photos are saved together: if a photo is
+            # wrong (ER1) or the upload fails (ER2), nothing is saved.
+            with transaction.atomic():
+                report = services.create_report(request.user, form.cleaned_data)
+                photos.add_photos(request.user, report, form.cleaned_data.get("photos"))
+        except (services.ReportError, photos.PhotoError) as e:
+            had_photos = bool(form.cleaned_data.get("photos"))
+            form.add_error("photos" if isinstance(e, photos.PhotoError) else None, e.message)
+            if had_photos:
+                messages.info(request, PHOTO_RETRY)
         else:
             messages.success(request, "Your report is posted.")
             return redirect("reports:detail", pk=report.pk)
@@ -90,17 +110,23 @@ def report_edit(request, pk):
     if not services.can_edit(request.user, report):
         messages.error(request, "You can't edit this report.")
         return redirect("reports:detail", pk=pk)
-    form = ReportForm(request.POST or None, instance=report, editing=True)
+    form = ReportForm(request.POST or None, request.FILES or None, instance=report, editing=True)
     if request.method == "POST" and form.is_valid():
         try:
-            services.edit_report(request.user, report, form.cleaned_data)
-        except services.ReportError as e:
-            form.add_error(None, e.message)
+            with transaction.atomic():
+                services.edit_report(request.user, report, form.cleaned_data)
+                photos.add_photos(request.user, report, form.cleaned_data.get("photos"))
+        except (services.ReportError, photos.PhotoError) as e:
+            had_photos = bool(form.cleaned_data.get("photos"))
+            form.add_error("photos" if isinstance(e, photos.PhotoError) else None, e.message)
+            if had_photos:
+                messages.info(request, PHOTO_RETRY)
         else:
             messages.success(request, "Your changes are saved.")
             return redirect("reports:detail", pk=pk)
     return render(request, "reports/report_form.html",
-                  {"form": form, "editing": True, "report": report})
+                  {"form": form, "editing": True, "report": report,
+                   "existing_photos": report.photos.all()})
 
 
 def _action(request, pk, action, done_message):
@@ -123,5 +149,35 @@ def report_close(request, pk):
 @login_required
 @require_POST
 def report_mark_recovered(request, pk):
-    return _action(request, pk, services.mark_recovered,
-                   "Great, the item is marked as recovered.")
+    report = _get_visible(request, pk)
+    try:
+        report = services.mark_recovered(request.user, report)
+    except services.ReportError as e:
+        messages.error(request, e.message)
+    else:
+        if report.status == Report.Status.RECOVERED:
+            messages.success(request, "Great, the item is marked as recovered.")
+        else:
+            messages.success(request, "Thanks! We've asked the finder to confirm the handover too.")
+    return redirect("reports:detail", pk=pk)
+
+
+@login_required
+@require_POST
+def report_reopen(request, pk):
+    return _action(request, pk, services.reopen_report,
+                   "Your report is open again and back on the map.")
+
+
+@login_required
+def browse(request):
+    """All reports still in play, with filters (R6, FR5)."""
+    form = FilterForm(request.GET or None)
+    results = search(request.user, **form.filters())
+    page = Paginator(results, 20).get_page(request.GET.get("page"))
+    query = request.GET.copy()
+    query.pop("page", None)
+    return render(request, "reports/browse.html", {
+        "form": form, "page": page, "query": query.urlencode(),
+        "filtered": any(v for k, v in request.GET.items() if k != "page"),
+    })

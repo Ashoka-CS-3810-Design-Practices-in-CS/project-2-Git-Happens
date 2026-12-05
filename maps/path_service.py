@@ -1,9 +1,10 @@
-"""Visited path rules (the part of P1 the path editor needs, FR6).
+"""Visited path rules (P1, FR6).
 
 - only the owner of a LOST report can change its path (ER4)
 - only while the report is still open (ER8)
 - every place must be on campus (ER3)
 - places keep their visit order; positions are spaced 1000 apart (A4, DS1)
+- every change runs matching again, after it is saved (X3)
 """
 from django.db import transaction
 from django.db.models import Max
@@ -11,7 +12,8 @@ from django.utils import timezone
 
 from config.errors import AppError
 from reports.models import Report
-from reports.services import EDITABLE, is_owner
+from reports import visibility
+from reports.services import EDITABLE, is_owner, request_matching
 
 from .models import PATH_STEP, Landmark, PathPoint, is_on_campus
 
@@ -27,10 +29,7 @@ def can_edit_path(user, report):
             and report.status in EDITABLE)
 
 
-def can_view_path(user, report):
-    return is_owner(user, report) or (
-        report.report_type == Report.Type.LOST
-        and report.path_visibility == Report.PathVisibility.PUBLIC)
+can_view_path = visibility.can_see_path   # privacy lives in one place (V1)
 
 
 def serialize(report):
@@ -59,7 +58,7 @@ def _check_spot(lat, lng):
 def _touched(report):
     report.last_activity_at = timezone.now()
     report.save(update_fields=["last_activity_at"])
-    # Matching (X3) will be re-run here once it exists (FR6).
+    request_matching(report)   # the path changes the distance score (FR6, A1)
 
 
 def _round(x):

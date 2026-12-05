@@ -1,0 +1,35 @@
+{# Handover panel on a report page (L3). `handover` comes from recovery.services.panel_for #}
+<section class="card handover" aria-labelledby="handover-title">
+  <h2 id="handover-title">Handover</h2>
+  {% with m=handover.match %}
+  <p>
+    {% if handover.is_owner %}You accepted <a href="{% url 'reports:detail' m.found_report.pk %}">{{ m.found_report.title }}</a> as your item.
+    {% else %}The owner of <a href="{% url 'reports:detail' m.lost_report.pk %}">{{ m.lost_report.title }}</a> says your found item is theirs.{% endif %}
+    {% if handover.chat %}<a href="{% url 'messaging:chat' handover.chat.pk %}">Open the chat</a> to agree where to meet.{% endif %}
+  </p>
+  <ul class="checklist">
+    <li>{% if handover.owner_done %}✓ The owner got it back{% else %}○ Waiting for the owner to confirm they got it back{% endif %}</li>
+    <li>{% if handover.finder_done %}✓ The finder handed it over{% else %}○ Waiting for the finder to confirm the handover{% endif %}</li>
+  </ul>
+  <div class="actions">
+    {% if handover.is_owner and not handover.owner_done %}
+      <form method="post" action="{% url 'recovery:owner_confirms' report.pk %}" class="inline">
+        {% csrf_token %}<button class="btn btn-found" type="submit">I got it back</button>
+      </form>
+    {% endif %}
+    {% if handover.is_finder and not handover.finder_done %}
+      <form method="post" action="{% url 'recovery:finder_confirms' report.pk %}" class="inline">
+        {% csrf_token %}
+        <label class="small" for="handover-place">Where did you meet? (optional)</label>
+        <input id="handover-place" name="handover_place" maxlength="200" placeholder="For example: library front desk">
+        <button class="btn btn-found" type="submit">I handed it over</button>
+      </form>
+    {% endif %}
+    {% if handover.i_confirmed %}<p class="small" role="status">You've confirmed. We're waiting for the other person.</p>{% endif %}
+    <form method="post" action="{% url 'recovery:cancel' report.pk %}" class="inline"
+          onsubmit="return confirm('Cancel the handover? Both reports go back to open and this chat closes.');">
+      {% csrf_token %}<button class="btn btn-secondary" type="submit">Cancel the handover</button>
+    </form>
+  </div>
+  {% endwith %}
+</section>
