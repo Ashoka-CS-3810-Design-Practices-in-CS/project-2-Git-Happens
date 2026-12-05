@@ -1,12 +1,15 @@
 """T4: the whole story, in the browser, with two people (FR2, FR8, FR9, FR10).
 
 Diya loses her earphones and reports them. Aarav finds them and reports them
-too, then tells Diya "This may be your item". Diya accepts the match, they
-chat to arrange the handover, and Diya marks the item as recovered, which
-makes the chat read-only.
+too, and the app suggests the match by itself (X3). Aarav also tries "This
+may be your item" and is told the match is already there (ER6). Diya accepts
+the match, they chat to arrange the handover, Diya taps "I got it back" and
+Aarav taps "I handed it over" (L3): both reports are recovered and the chat
+becomes read-only.
 """
 import re
 
+from matching.models import MatchSuggestion
 from messaging.models import Conversation
 from reports.models import Report
 
@@ -36,12 +39,17 @@ class LostToRecoveredTests(BrowserTestCase):
         expect(a.get_by_role("heading", name="Earphones in a black case")).to_be_visible()
         found = Report.objects.get(title="Earphones in a black case")
 
-        # 3. Aarav sees Diya's report and says "This may be your item"
+        # The app matched them as soon as Aarav's report was saved (FR8, X3)
+        match = MatchSuggestion.objects.get(lost_report=lost, found_report=found)
+        self.assertEqual(match.source, MatchSuggestion.Source.SYSTEM)
+
+        # 3. Aarav sees Diya's report and says "This may be your item";
+        # the pair is already suggested, so he is told so (ER6)
         self.go(a, f"/reports/{lost.pk}/")
         a.get_by_role("link", name="This may be your item").click()
         a.get_by_label(re.compile("Earphones in a black case")).check()
         a.get_by_role("button", name="Send to the owner").click()
-        expect(a.get_by_role("status").or_(a.locator(".msg")).first).to_be_visible()
+        expect(a.locator(".msg").first).to_contain_text("already been suggested")
 
         # 4. Diya sees the possible match and accepts it
         self.go(d, f"/reports/{lost.pk}/")
@@ -69,18 +77,28 @@ class LostToRecoveredTests(BrowserTestCase):
         a.keyboard.press("Enter")
         expect(d.locator("#chat-log")).to_contain_text("library desk")   # arrives by itself
 
-        # 6. Diya gets it back and marks it recovered
+        # 6. Diya gets it back and says so; Aarav confirms he handed it over
         self.go(d, f"/reports/{lost.pk}/")
         d.get_by_role("button", name="I got it back").click()
+        expect(d.locator(".msg").first).to_contain_text("asked the finder")
+        lost.refresh_from_db()
+        self.assertEqual(lost.status, "RECOVERY_IN_PROGRESS")   # waits for the finder
+
+        self.go(a, f"/reports/{found.pk}/")
+        a.get_by_role("button", name="I handed it over").click()
+        expect(a.locator(".detail-top")).to_contain_text("Recovered")
+
+        self.go(d, f"/reports/{lost.pk}/")
         expect(d.locator(".detail-top")).to_contain_text("Recovered")
         lost.refresh_from_db()
+        found.refresh_from_db()
         chat.refresh_from_db()
-        self.assertEqual(lost.status, "RECOVERED")
+        self.assertEqual((lost.status, found.status), ("RECOVERED", "RECOVERED"))
         self.assertEqual(chat.status, Conversation.Status.READ_ONLY)
 
         # 7. The chat is now read-only for Aarav: no box to type in, and the
         # history (with the status change) is kept
-        a.reload()
+        self.go(a, f"/chats/{chat.pk}/")
         expect(a.locator("#chat-status")).to_be_visible()
         expect(a.get_by_placeholder("Write a message…")).to_have_count(0)
         self.assertEqual(lost.status_history.order_by("pk").last().to_status, "RECOVERED")

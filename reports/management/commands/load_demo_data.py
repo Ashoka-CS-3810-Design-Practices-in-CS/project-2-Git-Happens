@@ -111,7 +111,7 @@ class Command(BaseCommand):
             hours_ago=120, spot=5, status="RECOVERED")
         id_found = self.report(diya, "FOUND", "ID card in a red holder",
             "Found near the mess entrance.", "ID cards",
-            hours_ago=118, spot=5, status="CLOSED", held_at="Handed over")
+            hours_ago=118, spot=5, status="RECOVERED", held_at="Handed over")
         id_match = MatchSuggestion.objects.create(lost_report=id_lost, found_report=id_found,
             score=Decimal("0.910"), status=MatchSuggestion.Status.CONFIRMED,
             reasons=["Same category", "Same place", "Shared words: id, card, red, holder"])

@@ -187,3 +187,29 @@ nav a[aria-current="page"] { font-weight: 700; color: var(--ink); }
   *, *::before, *::after { animation: none !important; transition: none !important;
                            scroll-behavior: auto !important; }
 }
+
+/* Photos (F2, F3) */
+.photo-grid { list-style: none; padding: 0; margin: 8px 0 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.photo-grid li { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.photo-grid img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px;
+                  border: 1px solid var(--line); background: #eceff3; }
+.photo-grid-large img { width: 160px; height: 160px; }
+.photo-failed { padding: 8px; border: 1px dashed var(--error); border-radius: 8px; color: var(--error);
+                font-size: .9rem; max-width: 160px; }
+.field input[type="file"] { padding: 8px; }
+
+/* Handover (L3) */
+.handover { margin: 16px 0; padding: 16px; }
+.handover h2 { font-size: 1.1rem; margin: 0 0 8px; }
+.checklist { list-style: none; padding: 0; margin: 8px 0 12px; }
+.handover input { padding: 8px 10px; font: inherit; border: 1px solid #8a94a3; border-radius: 8px;
+                  margin: 4px 8px 8px 0; }
+
+/* Browse list (R6) */
+.page:has(.filters-wide) { max-width: 800px; }
+.filters-wide { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0 12px;
+                background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.filters-wide .field { margin-bottom: 12px; }
+.filters-wide .field input, .filters-wide .field select { padding: 8px 10px; }
+.filters-wide .actions { grid-column: 1 / -1; }
+.pager { display: flex; gap: 16px; justify-content: center; align-items: center; margin: 16px 0; }

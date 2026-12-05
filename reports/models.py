@@ -71,6 +71,8 @@ class Report(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     last_activity_at = models.DateTimeField(auto_now_add=True)  # for 90-day expiry
+    needs_matching = models.BooleanField(default=False,
+        help_text="Matching still has to run for this report (X3, ER5)")
 
     class Meta:
         ordering = ["-created_at"]

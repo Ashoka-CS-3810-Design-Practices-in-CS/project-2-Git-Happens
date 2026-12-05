@@ -42,6 +42,17 @@
     <dd>{% if photos %}{{ photos|length }} photo{{ photos|length|pluralize }}{% else %}None{% endif %}</dd>
   </dl>
 
+  {% if photos %}
+    <ul class="photo-grid photo-grid-large" aria-label="Photos">
+      {% for p in photos %}
+        <li><a href="{% url 'media:view' p.pk %}" target="_blank" rel="noopener">
+          <img src="{% url 'media:view' p.pk %}" alt="Photo {{ forloop.counter }} of {{ report.title }}" loading="lazy"
+               onerror="this.closest('li').classList.add('photo-failed'); this.alt='This photo could not load. Reload the page to try again.';">
+        </a></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
   {% if is_owner and report.status != "CLOSED" and report.status != "EXPIRED" %}
     <p><a class="btn btn-secondary" href="{% url 'matching:possible' report.pk %}">Possible matches{% if match_count %} ({{ match_count }}){% endif %}</a></p>
   {% endif %}
@@ -62,12 +73,19 @@
     <div class="actions"><a class="btn btn-found" href="{% url 'matching:flag' report.pk %}">This may be your item</a></div>
   {% endif %}
 
+  {% if handover %}{% include "recovery/_panel.html" %}{% endif %}
+
   {% if is_owner %}
     <div class="actions">
       {% if can_edit %}<a class="btn" href="{% url 'reports:edit' report.pk %}">Edit</a>{% endif %}
       {% if can_mark_recovered %}
         <form method="post" action="{% url 'reports:mark_recovered' report.pk %}" class="inline">
           {% csrf_token %}<button class="btn btn-found" type="submit">I got it back</button>
+        </form>
+      {% endif %}
+      {% if can_reopen %}
+        <form method="post" action="{% url 'reports:reopen' report.pk %}" class="inline">
+          {% csrf_token %}<button class="btn" type="submit">Reopen report</button>
         </form>
       {% endif %}
       {% if can_close %}
@@ -77,7 +95,9 @@
         </form>
       {% endif %}
     </div>
-    {% if not can_edit and not can_close %}
+    {% if report.status == "EXPIRED" %}
+      <p class="small">This report expired after 90 days with no activity. Reopen it if you are still looking.</p>
+    {% elif not can_edit and not can_close %}
       <p class="small">This report is {{ report.get_status_display|lower }}, so it can't be changed any more.</p>
     {% endif %}
   {% endif %}

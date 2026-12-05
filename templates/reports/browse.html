@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Browse reports · Ashoka Lost and Found{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Browse reports</h1>
+  <div class="actions">
+    <a class="btn btn-lost" href="{% url 'reports:create' %}?type=LOST">I lost something</a>
+    <a class="btn btn-found" href="{% url 'reports:create' %}?type=FOUND">I found something</a>
+  </div>
+</div>
+
+<form method="get" class="filters filters-wide" aria-label="Filter reports">
+  {% for field in form.visible_fields %}
+    <div class="field{% if field.errors %} has-error{% endif %}">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.errors %}<p class="error" id="{{ field.auto_id }}_error" role="alert">{{ field.errors.0 }} This filter was ignored.</p>{% endif %}
+    </div>
+  {% endfor %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  <div class="actions">
+    <button type="submit" class="btn">Search</button>
+    {% if filtered %}<a class="btn btn-secondary" href="{% url 'reports:browse' %}">Clear filters</a>{% endif %}
+  </div>
+</form>
+
+<p class="small" role="status">
+  {% if page.paginator.count %}{{ page.paginator.count }} report{{ page.paginator.count|pluralize }}{% if filtered %} match{{ page.paginator.count|pluralize:"es," }} your filters{% endif %}.
+  Hidden locations are never shown.{% endif %}
+</p>
+
+{% if page.object_list %}
+  <ul class="report-list">
+    {% for report in page.object_list %}
+      <li class="report-row">
+        <span class="kind kind-{{ report.report_type|lower }}">{{ report.get_report_type_display }}</span>
+        <div class="row-main">
+          <a href="{% url 'reports:detail' report.pk %}" class="row-title">{{ report.title }}</a>
+          <span class="small">{{ report.category }}{% if report.landmark and report.location_visibility != "HIDDEN" or report.landmark and report.owner_id == user.pk %} · near {{ report.landmark }}{% endif %} · {{ report.event_start|date:"j M, g:i A" }}{% if report.owner_id == user.pk %} · yours{% endif %}</span>
+        </div>
+        {% include "reports/_status.html" %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% if page.has_other_pages %}
+    <nav class="pager" aria-label="Pages">
+      {% if page.has_previous %}<a href="?{{ query }}{% if query %}&amp;{% endif %}page={{ page.previous_page_number }}">← Newer</a>{% endif %}
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?{{ query }}{% if query %}&amp;{% endif %}page={{ page.next_page_number }}">Older →</a>{% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <section class="card empty">
+    {% if filtered %}
+      <p>No reports match these filters. Try fewer filters or a wider date range.</p>
+      <p><a href="{% url 'reports:browse' %}">Clear filters</a></p>
+    {% else %}
+      <p>No open reports right now. If you lost or found something, be the first to post it.</p>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

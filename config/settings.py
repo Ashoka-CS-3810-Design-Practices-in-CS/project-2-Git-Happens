@@ -51,6 +51,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'config.health.HealthCheckMiddleware',   # E3: load balancer check, before the host check
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -83,7 +84,8 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-DATABASES = {"default": dj_database_url.config(env="DATABASE_URL")}
+DATABASES = {"default": dj_database_url.config(env="DATABASE_URL", conn_max_age=60,
+                                               conn_health_checks=True)}
 
 AUTH_USER_MODEL = "accounts.User"
 
@@ -124,6 +126,48 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"   # `collectstatic` puts files here; nginx serves them live
+
+
+# Photos (F1, F2, E2)
+# Live site: set AWS_STORAGE_BUCKET_NAME and photos go to that private S3
+# bucket. The server's AWS rights come from its instance role, so no AWS
+# keys go in the environment. Without a bucket (laptops, tests), photos are
+# kept in PRIVATE_MEDIA_ROOT, which is never served directly.
+AWS_STORAGE_BUCKET_NAME = os.environ.get("AWS_STORAGE_BUCKET_NAME", "")
+AWS_S3_REGION_NAME = os.environ.get("AWS_S3_REGION_NAME", "ap-south-1")
+PRIVATE_MEDIA_ROOT = Path(os.environ.get("PRIVATE_MEDIA_ROOT", BASE_DIR / "private_uploads"))
+DATA_UPLOAD_MAX_NUMBER_FILES = 10
+
+
+# Jobs (L4, X3)
+REPORT_EXPIRY_DAYS = int(os.environ.get("REPORT_EXPIRY_DAYS", "90"))
+
+
+# Live site (S3, NFR5)
+# Extra web addresses allowed to post forms, e.g. "https://lostfound.example.com"
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get(
+    "CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+# Set HTTPS=True once the site has an https:// address. Leave it off while the
+# site is plain http://, or logging in will stop working.
+if os.environ.get("HTTPS", "False") == "True":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 3600
+SECURE_REFERRER_POLICY = "same-origin"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {
+        "matching": {"level": "INFO"},
+        "media": {"level": "INFO"},
+    },
+}
 
 
 # Email

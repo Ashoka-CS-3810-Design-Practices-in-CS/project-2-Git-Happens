@@ -6,7 +6,7 @@
 <section class="card">
   <h1>{% if editing %}Edit report{% else %}Report an item{% endif %}</h1>
   <p class="lead">{% if editing %}Change what you need and save.{% else %}The more detail you give, the better the matches.{% endif %}</p>
-  <form method="post" novalidate>
+  <form method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
     {% for e in form.non_field_errors %}<p class="error banner" role="alert">{{ e }}</p>{% endfor %}
     {% for field in form %}
@@ -19,15 +19,37 @@
           <p id="location-message" role="status" hidden></p>
         </div>
       {% endif %}
+      {% if field.name == "photos" and existing_photos %}
+        <div class="field">
+          <span class="label-like">Photos on this report</span>
+          <ul class="photo-grid">
+            {% for p in existing_photos %}
+              <li><img src="{% url 'media:view' p.pk %}" alt="Photo {{ forloop.counter }} of {{ report.title }}" loading="lazy">
+                <button type="submit" class="link" form="remove-photo-{{ p.pk }}">Remove</button></li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
       {% include "accounts/_field.html" %}
+      {% if field.name == "photos" %}
+        <p id="photo-message" class="error" role="alert" hidden></p>
+        <ul id="photo-previews" class="photo-grid" aria-label="Photos you chose"
+            data-already="{{ existing_photos|length|default:0 }}"></ul>
+      {% endif %}
     {% endfor %}
     <button type="submit" class="btn">{% if editing %}Save changes{% else %}Post report{% endif %}</button>
     <a class="btn btn-secondary" href="{% if editing %}{% url 'reports:detail' report.pk %}{% else %}{% url 'reports:mine' %}{% endif %}">Cancel</a>
   </form>
+  {# Remove buttons use their own small forms, so they can sit inside the main one #}
+  {% for p in existing_photos %}
+    <form id="remove-photo-{{ p.pk }}" method="post" action="{% url 'media:remove' p.pk %}" hidden
+          onsubmit="return confirm('Remove this photo?');">{% csrf_token %}</form>
+  {% endfor %}
 </section>
 {% endblock %}
 {% block scripts %}
 <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
 <script src="{% static 'js/map-common.js' %}"></script>
 <script src="{% static 'js/location-picker.js' %}"></script>
+<script src="{% static 'js/photo-picker.js' %}"></script>
 {% endblock %}
