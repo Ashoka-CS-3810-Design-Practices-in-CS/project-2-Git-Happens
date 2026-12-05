@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ report.title }} · Ashoka Lost and Found{% endblock %}
 {% block content %}
+{% if report.status == "RECOVERED" %}
+  <section class="recovered-panel" aria-labelledby="recovered-title">
+    <h2 id="recovered-title">Back where it belongs.</h2>
+    <p>{% if report.report_type == "LOST" %}This item is back with its owner. The report is marked recovered and taken off the map.{% else %}You helped this item get home. The report is marked recovered and taken off the map.{% endif %}</p>
+  </section>
+{% endif %}
 <article class="card">
   <div class="detail-top">
     <span class="kind kind-{{ report.report_type|lower }}">{{ report.get_report_type_display }}</span>

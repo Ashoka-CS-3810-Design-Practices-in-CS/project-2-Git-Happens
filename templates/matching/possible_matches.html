@@ -3,7 +3,7 @@
 {% block content %}
 <div class="matches-page">
   <p class="small"><a href="{% url 'reports:detail' report.pk %}">← {{ report.title }}</a></p>
-  <h1>Possible matches</h1>
+  <h1>{% if report.report_type == "LOST" %}Could this be yours?{% else %}Possible matches{% endif %}</h1>
   <p class="lead">
     {% if report.report_type == "LOST" %}Found items that look like yours. Tick the one that's yours, or cross out the ones that aren't.
     {% else %}Lost reports your item might belong to. The owner decides; you'll be able to chat once they accept.{% endif %}
@@ -41,6 +41,7 @@
               <span class="score" title="Match score from 0 to 100">{{ it.percent }}%</span>
             {% endif %}
           </div>
+          {% if it.match.source != "USER" %}<div class="score-bar" aria-hidden="true"><span style="width: {{ it.percent }}%"></span></div>{% endif %}
           {% if it.match.reasons %}
             <ul class="reasons">{% for r in it.match.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
           {% endif %}
@@ -48,11 +49,11 @@
             <div class="actions">
               <form method="post" action="{% url 'matching:accept' it.match.pk %}" class="inline">
                 {% csrf_token %}
-                <button class="btn btn-found" type="submit" aria-label="Yes, {{ it.other.title }} is mine">✓ That's mine</button>
+                <button class="btn btn-found" type="submit" aria-label="Yes, {{ it.other.title }} is mine">That's mine</button>
               </form>
               <form method="post" action="{% url 'matching:reject' it.match.pk %}" class="inline">
                 {% csrf_token %}
-                <button class="btn btn-secondary" type="submit" aria-label="No, {{ it.other.title }} is not mine">✕ Not mine</button>
+                <button class="btn btn-secondary" type="submit" aria-label="No, {{ it.other.title }} is not mine">Not mine</button>
               </form>
             </div>
           {% else %}

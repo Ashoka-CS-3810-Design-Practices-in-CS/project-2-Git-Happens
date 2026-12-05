@@ -53,9 +53,10 @@ def send_verification_email(request, user):
     body = render_to_string("accounts/email_verify.txt", {"user": user, "link": link})
     send_mail("Confirm your Ashoka Lost and Found account", body,
               settings.DEFAULT_FROM_EMAIL, [user.email])
-    if settings.DEBUG:
-        # The printed email wraps long lines with "=", which breaks the link
-        # when you copy it. On your laptop, this line gives you a clean copy.
+    if settings.DEBUG or "console" in settings.EMAIL_BACKEND:
+        # When emails are only printed (laptops, or the live site before real
+        # email is set up), the printed email wraps long lines with "=", which
+        # breaks the link when you copy it. This line gives a clean copy.
         print(f"\n>>> Verification link for {user.email}:\n{link}\n", flush=True)
 
 
