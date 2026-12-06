@@ -33,7 +33,13 @@ window.LF = window.LF || {};
      never arrive (M4), so the page can show a message and keep working. */
   LF.baseMap = function (el, onFail) {
     const map = L.map(el).setView(LF.CENTER, 16);
-    const tiles = L.tileLayer(LF.TILE_URL, { maxZoom: 19, attribution: LF.ATTRIBUTION }).addTo(map);
+    const tiles = L.tileLayer(LF.TILE_URL, {
+      maxZoom: 19, attribution: LF.ATTRIBUTION,
+      // OpenStreetMap refuses map pictures (403 "Access blocked") from pages that
+      // send no Referer. The site hides it by default (same-origin), so the map
+      // pictures alone send the site's address, as OSM's tile policy asks.
+      referrerPolicy: "strict-origin-when-cross-origin"
+    }).addTo(map);
     let loaded = 0, errors = 0, warned = false;
     const warn = () => {
       if (warned || loaded > 0) return;
