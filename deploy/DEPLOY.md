@@ -146,13 +146,39 @@ exit
 
 Log in to `/admin/` with that account to set someone's role to Moderator.
 
-**Emails (open question, decide together).** Until the email settings are set, sign-up links only go to the server log (`eb logs`). For the demo, the simplest is a Gmail account with an app password:
+**Emails.** Without these settings the site can't send anything: sign-up links only go to the server log, and since this update the log says so clearly. The simplest option for the demo is a Gmail account with an app password:
 
-```powershell
-eb setenv EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend EMAIL_HOST=smtp.gmail.com EMAIL_PORT=587 EMAIL_HOST_USER=<address> EMAIL_HOST_PASSWORD=<app password> "DEFAULT_FROM_EMAIL=Ashoka Lost and Found <address>"
-```
+1. Use a Gmail account (not your Ashoka one). Turn on 2-Step Verification, then open myaccount.google.com/apppasswords and make an app password called "Lost and Found". Copy the 16 letters.
+2. Set them on the live site (the `From` address is the Gmail account itself):
 
-Amazon SES also works, but new SES accounts can only send to addresses you have verified first.
+   ```powershell
+   eb setenv EMAIL_HOST=smtp.gmail.com EMAIL_PORT=587 EMAIL_HOST_USER=<gmail address> EMAIL_HOST_PASSWORD=<16 letters, no spaces>
+   ```
+
+3. Test it from the server. It prints "Sent", or the exact reason it failed (for example a wrong app password):
+
+   ```powershell
+   eb ssh
+   ```
+   ```bash
+   sudo /var/app/venv/*/bin/python /var/app/current/scripts/eb_job.py send_test_email <your ashoka email>
+   exit
+   ```
+
+If the test email lands in spam, mark it "Not spam". Ashoka's Gmail also holds back emails that link to a site Chrome calls dangerous, so fix the warning below as well.
+
+**"Dangerous site" warning in Chrome.** Google's Safe Browsing marks new sites that look like a copy of a university log-in. The site now says on every page that it's a student project and never asks for the Ashoka password, and email addresses no longer appear in web addresses. Google still has to review it before the warning goes away:
+
+1. Open search.google.com/search-console → **Add property** → **URL prefix** → `http://<cname>.ap-south-1.elasticbeanstalk.com/`.
+2. Choose **HTML tag** and copy only the code inside `content="..."`. Set it and wait for the deploy to finish:
+
+   ```powershell
+   eb setenv GOOGLE_SITE_VERIFICATION=<that code>
+   ```
+
+3. Click **Verify**. Then open **Security & Manual actions → Security issues → Request review**. Explain: "This is a student project for CS-3810 at Ashoka University. It is a lost and found board with its own accounts; it does not collect university passwords." Google usually answers within a few days.
+
+Until then, testers can click **Details → visit this unsafe site** in Chrome. Don't deploy to a new address to dodge the warning: it's flagged again quickly, and the review is what clears it.
 
 **Later deploys:** commit, then `eb deploy`. `eb status` shows the address, `eb logs` the errors, `eb open` opens the site.
 

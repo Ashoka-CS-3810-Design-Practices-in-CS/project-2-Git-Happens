@@ -1,3 +1,6 @@
+from email.utils import parseaddr
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import views as auth_views
 from django.shortcuts import redirect, render
@@ -5,6 +8,9 @@ from django.urls import reverse
 
 from . import services
 from .forms import LoginForm, ResendForm, SignUpForm
+
+SEND_FAILED = ("We couldn't send the confirmation email just now. "
+               "Please try again in a few minutes with \"Send it again\".")
 
 
 def signup(request):
@@ -15,7 +21,8 @@ def signup(request):
         user = services.create_unverified_user(
             form.cleaned_data["email"], form.cleaned_data["password1"],
             form.cleaned_data["display_name"])
-        services.send_verification_email(request, user)
+        if not services.send_verification_email(request, user):
+            messages.error(request, SEND_FAILED)
         request.session["check_email"] = user.email
         return redirect("accounts:check_email")
     return render(request, "accounts/signup.html", {"form": form})
@@ -23,7 +30,8 @@ def signup(request):
 
 def check_email(request):
     return render(request, "accounts/check_email.html",
-                  {"email": request.session.get("check_email")})
+                  {"email": request.session.get("check_email"),
+                   "from_address": parseaddr(settings.DEFAULT_FROM_EMAIL)[1]})
 
 
 def verify(request, uidb64, token):
@@ -35,17 +43,22 @@ def verify(request, uidb64, token):
 
 
 def resend(request):
+    # The email is kept in the session, never in the web address: addresses
+    # with someone's email in them look like phishing to browsers' safety
+    # checks, and they end up in logs and browser history.
     form = ResendForm(request.POST or None,
-                      initial={"email": request.GET.get("email", "")})
+                      initial={"email": request.session.get("check_email", "")})
     if request.method == "POST" and form.is_valid():
         user = services.unverified_user_for(form.cleaned_data["email"])
-        if user:
-            services.send_verification_email(request, user)
-        # Same answer either way, so nobody can use this page to find out
-        # who has an account.
+        sent = services.send_verification_email(request, user) if user else True
         request.session["check_email"] = form.cleaned_data["email"]
-        messages.info(request, "If that address is waiting to be confirmed, "
-                               "we've sent a new link.")
+        if not sent:
+            messages.error(request, SEND_FAILED)
+        else:
+            # Same answer either way, so nobody can use this page to find
+            # out who has an account.
+            messages.info(request, "If that address is waiting to be confirmed, "
+                                   "we've sent a new link.")
         return redirect("accounts:check_email")
     return render(request, "accounts/resend.html", {"form": form})
 
@@ -59,8 +72,8 @@ class LoginView(auth_views.LoginView):
         response = super().form_invalid(form)
         email = getattr(form, "unverified_email", None)
         if email:
-            response.context_data["resend_url"] = (
-                reverse("accounts:resend") + "?email=" + email)
+            self.request.session["check_email"] = email
+            response.context_data["resend_url"] = reverse("accounts:resend")
         return response
 
 

@@ -19,7 +19,8 @@ import sys
 from datetime import datetime, timezone
 
 APP = "/var/app/current"
-ALLOWED = {"retry_matching", "expire_reports", "import_campus", "createsuperuser", "check"}
+ALLOWED = {"retry_matching", "expire_reports", "import_campus", "createsuperuser", "check",
+           "send_test_email"}
 
 
 def main():

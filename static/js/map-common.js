@@ -49,7 +49,7 @@ window.LF = window.LF || {};
   LF.drawCampus = function (map, boundaries) {
     if (!boundaries.length) return;
     const group = L.featureGroup(boundaries.map(b =>
-      L.polygon(b.points, { color: "#1f5fbf", weight: 2, fill: false, dashArray: "6 4",
+      L.polygon(b.points, { color: "#b9a99c", weight: 2, fill: false, dashArray: "6 4",
                             interactive: false })));
     group.addTo(map);
     map.fitBounds(group.getBounds(), { padding: [10, 10] });

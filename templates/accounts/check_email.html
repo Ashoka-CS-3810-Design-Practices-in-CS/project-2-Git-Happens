@@ -8,6 +8,8 @@
     Click it to switch on your account, then log in.
   </p>
   <p class="small">The link works for 3 days. Nothing there? Check your spam folder, or
-    <a href="{% url 'accounts:resend' %}{% if email %}?email={{ email|urlencode }}{% endif %}">send it again</a>.</p>
+    <a href="{% url 'accounts:resend' %}">send it again</a>.</p>
+  <p class="small">The email comes from {{ from_address }}. If your inbox puts it in spam,
+    mark it "Not spam" so the next ones arrive normally.</p>
 </section>
 {% endblock %}

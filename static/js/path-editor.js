@@ -37,7 +37,7 @@
     layer = L.layerGroup().addTo(map);
     const rLat = parseFloat(mapEl.dataset.reportLat), rLng = parseFloat(mapEl.dataset.reportLng);
     if (!isNaN(rLat)) {
-      L.circleMarker([rLat, rLng], { radius: 7, color: "#c62828", fillOpacity: .3 })
+      L.circleMarker([rLat, rLng], { radius: 7, color: "#db4241", fillOpacity: .3 })
         .bindTooltip("Where you last had it").addTo(map);
     }
     LF.getJSON(mapEl.dataset.campusUrl).then(c => {
@@ -69,7 +69,7 @@
     layer.clearLayers();
     if (points.length > 1) {
       L.polyline(points.map(p => [p.lat, p.lng]),
-                 { color: "#1d2733", weight: 3, dashArray: "6 6" }).addTo(layer);
+                 { color: "#1b1a17", weight: 3, dashArray: "6 5" }).addTo(layer);
     }
     points.forEach(p => {
       const m = L.marker([p.lat, p.lng], {

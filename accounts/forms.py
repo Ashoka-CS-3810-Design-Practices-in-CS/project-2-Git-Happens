@@ -21,10 +21,11 @@ class SignUpForm(forms.Form):
         if not services.is_ashoka_email(email):
             raise forms.ValidationError(
                 "Please use your Ashoka email address (ending in @ashoka.edu.in).")
-        if get_user_model().objects.filter(email__iexact=email).exists():
+        # An account that was never confirmed doesn't block signing up again:
+        # the email may never have arrived, so a new sign-up replaces it.
+        if get_user_model().objects.filter(email__iexact=email, is_active=True).exists():
             raise forms.ValidationError(
-                "An account with this email already exists. Try logging in, "
-                "or resend the confirmation link.")
+                "An account with this email already exists. Try logging in.")
         return email
 
     def clean(self):
@@ -32,6 +33,11 @@ class SignUpForm(forms.Form):
         p1, p2 = data.get("password1"), data.get("password2")
         if p1 and p2 and p1 != p2:
             self.add_error("password2", "The two passwords don't match.")
+        if self.errors:
+            # Browsers never refill password boxes, so say so instead of
+            # leaving people wondering why they are empty.
+            self.add_error(None, "For your safety the password boxes were cleared. "
+                                 "Please type your password again.")
         elif p1:
             temp = get_user_model()(username=data.get("email", ""),
                                     email=data.get("email", ""))
