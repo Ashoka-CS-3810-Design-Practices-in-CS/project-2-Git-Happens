@@ -3,62 +3,68 @@
 {% block title %}Campus map · Ashoka Lost and Found{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
 {% block content %}
-<div class="map-page">
-  <div class="page-head">
-    <h1>Hi {{ user.first_name|default:"there" }}</h1>
-    <div class="actions">
-      <a class="btn btn-lost" href="{% url 'reports:create' %}?type=LOST">I lost something</a>
-      <a class="btn btn-found" href="{% url 'reports:create' %}?type=FOUND">I found something</a>
-    </div>
+<div class="map-page home-grid">
+  <div class="doors">
+    <h1 class="hello">Hi {{ user.first_name|default:"there" }}</h1>
+    <a class="door door-lost" href="{% url 'reports:create' %}?type=LOST">
+      <span class="door-note">We'll retrace your day with you</span>
+      <span class="door-title">I lost something <span aria-hidden="true">→</span></span>
+    </a>
+    <a class="door door-found" href="{% url 'reports:create' %}?type=FOUND">
+      <span class="door-note">Takes under a minute</span>
+      <span class="door-title">I found something <span aria-hidden="true">→</span></span>
+    </a>
+
   </div>
 
-  <form method="get" class="filters" aria-label="Filter reports">
-    <label>Show
-      <select name="type">
-        <option value="" {% if not selected_type %}selected{% endif %}>Lost and found</option>
+  <section class="latest" aria-labelledby="latest-title">
+    <h2 id="latest-title">Latest reports</h2>
+    {% if reports %}
+      <ul class="report-list">
+        {% for report in reports %}
+          <li class="report-row">
+            <span class="kind kind-{{ report.report_type|lower }}">{{ report.get_report_type_display }}</span>
+            <div class="row-main">
+              <a href="{% url 'reports:detail' report.pk %}" class="row-title">{{ report.title }}</a>
+              <span class="small">{{ report.category }}{% if report.landmark and report.location_visibility != "HIDDEN" %} · {{ report.landmark }}{% endif %} · {{ report.event_start|date:"j M, g:i A" }}</span>
+            </div>
+            {% include "reports/_status.html" %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <section class="card empty"><p>No reports match these filters yet.</p></section>
+    {% endif %}
+  </section>
+
+  <div class="home-map">
+    <form method="get" class="map-chips" aria-label="Filter reports">
+      <label class="visually-hidden" for="filter-type">Show</label>
+      <select id="filter-type" name="type" onchange="this.form.submit()">
+        <option value="" {% if not selected_type %}selected{% endif %}>Everything</option>
         <option value="LOST" {% if selected_type == "LOST" %}selected{% endif %}>Lost only</option>
         <option value="FOUND" {% if selected_type == "FOUND" %}selected{% endif %}>Found only</option>
       </select>
-    </label>
-    <label>Category
-      <select name="category">
-        <option value="">All</option>
+      <label class="visually-hidden" for="filter-category">Category</label>
+      <select id="filter-category" name="category" onchange="this.form.submit()">
+        <option value="">Any category</option>
         {% for c in categories %}
           <option value="{{ c.pk }}" {% if selected_category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
         {% endfor %}
       </select>
-    </label>
-    <button type="submit" class="btn btn-secondary">Filter</button>
-  </form>
-
-  <p id="map-message" class="map-message" role="status" hidden></p>
-  <div id="campus-map" class="campus-map"
-       data-reports-url="{% url 'maps:reports_json' %}" data-campus-url="{% url 'maps:campus_json' %}"
-       data-type="{{ selected_type }}" data-category="{{ selected_category }}"
-       aria-label="Campus map with lost and found reports"></div>
-  <p class="map-legend small">
-    <span class="pin pin-lost small-pin">●</span> Lost
-    <span class="pin pin-found small-pin">●</span> Found
-    · <span id="map-count" role="status">Loading reports…</span>
-  </p>
-
-  <h2>Latest reports</h2>
-  {% if reports %}
-    <ul class="report-list">
-      {% for report in reports %}
-        <li class="report-row">
-          <span class="kind kind-{{ report.report_type|lower }}">{{ report.get_report_type_display }}</span>
-          <div class="row-main">
-            <a href="{% url 'reports:detail' report.pk %}" class="row-title">{{ report.title }}</a>
-            <span class="small">{{ report.category }}{% if report.landmark and report.location_visibility != "HIDDEN" %} · {{ report.landmark }}{% endif %} · {{ report.event_start|date:"j M, g:i A" }}</span>
-          </div>
-          {% include "reports/_status.html" %}
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <section class="card empty"><p>No reports match these filters yet.</p></section>
-  {% endif %}
+      <noscript><button type="submit" class="btn">Filter</button></noscript>
+    </form>
+    <div id="campus-map" class="campus-map"
+         data-reports-url="{% url 'maps:reports_json' %}" data-campus-url="{% url 'maps:campus_json' %}"
+         data-type="{{ selected_type }}" data-category="{{ selected_category }}"
+         aria-label="Campus map with lost and found reports"></div>
+    <p id="map-message" class="map-message" role="status" hidden></p>
+    <p class="map-legend small">
+      <span class="pin pin-lost small-pin">●</span> Lost
+      <span class="pin pin-found small-pin">●</span> Found
+      · <span id="map-count" role="status">Loading reports…</span>
+    </p>
+  </div>
 </div>
 {% endblock %}
 {% block scripts %}

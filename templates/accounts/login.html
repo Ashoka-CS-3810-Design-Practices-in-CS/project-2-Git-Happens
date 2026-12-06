@@ -1,20 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Log in · Ashoka Lost and Found{% endblock %}
 {% block content %}
-<section class="card">
-  <h1>Lost. Found. Back.</h1>
-  <p class="lead">Log in with your Ashoka email.</p>
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {% for e in form.non_field_errors %}
-      <p class="error" role="alert">{{ e }}
-        {% if resend_url %}<a href="{{ resend_url }}">Send the link again</a>{% endif %}
-      </p>
-    {% endfor %}
-    {% for field in form %}{% include "accounts/_field.html" %}{% endfor %}
-    <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit" class="btn">Log in</button>
-  </form>
-  <p class="small">New here? <a href="{% url 'accounts:signup' %}">Create an account</a></p>
+<section class="hero">
+  <p class="hero-title" aria-hidden="true">Lost.<br>Found.<br><span class="back">Back.</span></p>
+  <div class="hero-form">
+    <h1 class="visually-hidden">Log in</h1>
+    <p class="lead">Log in with your Ashoka email.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for e in form.non_field_errors %}
+        <p class="error" role="alert">{{ e }}
+          {% if resend_url %}<a href="{{ resend_url }}">Send the link again</a>{% endif %}
+        </p>
+      {% endfor %}
+      {% for field in form %}{% include "accounts/_field.html" %}{% endfor %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="btn">Log in <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="hero-alt">New here? <a href="{% url 'accounts:signup' %}">Create an account</a></p>
+    <p class="small notice">This is a student project for CS-3810, not an official Ashoka University
+      service. Choose a new password here; never use your Ashoka email password.</p>
+  </div>
 </section>
 {% endblock %}

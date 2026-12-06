@@ -6,7 +6,7 @@
   if (!el) return;
   const msg = document.getElementById("map-message");
   const fail = (text) => {
-    msg.textContent = text + " The list below still shows the reports.";
+    msg.textContent = text + " The list of latest reports still works.";
     msg.hidden = false;
   };
   if (typeof L === "undefined") {

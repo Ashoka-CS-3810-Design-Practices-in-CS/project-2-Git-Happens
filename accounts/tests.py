@@ -39,8 +39,33 @@ class SignUpTests(TestCase):
 
     def test_same_email_cannot_sign_up_twice(self):
         self.signup()
+        self.client.get(self.link_from_email())          # confirmed
         r = self.signup(email="Riya.K@ashoka.edu.in")
         self.assertContains(r, "already exists")
+
+    def test_unconfirmed_email_can_sign_up_again(self):
+        # The first email never arrived: signing up again must work, keep one
+        # account and send a fresh link
+        self.signup()
+        r = self.signup(email="Riya.K@ashoka.edu.in")
+        self.assertRedirects(r, reverse("accounts:check_email"))
+        self.assertEqual(get_user_model().objects.count(), 1)
+        self.assertEqual(len(mail.outbox), 2)
+        self.client.get(self.link_from_email())
+        self.assertTrue(get_user_model().objects.get().is_active)
+
+    def test_confirmation_emails_are_limited_per_hour(self):
+        self.signup()
+        for _ in range(10):
+            self.client.post(reverse("accounts:resend"), {"email": "riya.k@ashoka.edu.in"})
+        self.assertEqual(len(mail.outbox), 5)
+
+    def test_personal_email_then_ashoka_email_works(self):
+        r = self.signup(email="riya@gmail.com")
+        self.assertContains(r, "Please use your Ashoka email")
+        self.assertContains(r, "type your password again")
+        r = self.signup()
+        self.assertRedirects(r, reverse("accounts:check_email"))
 
     def test_link_switches_the_account_on(self):
         self.signup()
@@ -90,6 +115,39 @@ class LoginTests(TestCase):
         r = self.client.post(reverse("accounts:resend"), {"email": "nobody@ashoka.edu.in"})
         self.assertRedirects(r, reverse("accounts:check_email"))
         self.assertEqual(len(mail.outbox), 0)
+
+
+    def test_failed_email_is_reported_not_hidden(self):
+        from unittest import mock
+        with mock.patch("accounts.services.send_mail", side_effect=OSError("SMTP down")), \
+                self.assertLogs("accounts.services", level="ERROR"):
+            r = self.client.post(reverse("accounts:resend"), {"email": "riya.k@ashoka.edu.in"},
+                                 follow=True)
+        self.assertContains(r, "couldn&#x27;t send the confirmation email")
+
+    def test_failed_email_at_sign_up_still_keeps_the_account(self):
+        from unittest import mock
+        with mock.patch("accounts.services.send_mail", side_effect=OSError("SMTP down")), \
+                self.assertLogs("accounts.services", level="ERROR"):
+            r = self.client.post(reverse("accounts:signup"), {
+                "display_name": "Kabir", "email": "kabir.s@ashoka.edu.in",
+                "password1": PASSWORD, "password2": PASSWORD}, follow=True)
+        self.assertContains(r, "couldn&#x27;t send the confirmation email")
+        self.assertTrue(get_user_model().objects.filter(email="kabir.s@ashoka.edu.in").exists())
+
+    def test_email_address_never_goes_in_a_web_address(self):
+        r = self.client.post(reverse("accounts:login"),
+                             {"username": "riya.k@ashoka.edu.in", "password": PASSWORD})
+        self.assertNotContains(r, "?email=")
+        r = self.client.get(reverse("accounts:check_email"))
+        self.assertNotContains(r, "?email=")
+        # the resend form is still filled in, from the session
+        r = self.client.get(reverse("accounts:resend"))
+        self.assertContains(r, 'value="riya.k@ashoka.edu.in"')
+
+    def test_pages_say_this_is_not_the_ashoka_password(self):
+        r = self.client.get(reverse("accounts:login"))
+        self.assertContains(r, "never use your Ashoka email password")
 
 
 class PagesLoadTests(TestCase):

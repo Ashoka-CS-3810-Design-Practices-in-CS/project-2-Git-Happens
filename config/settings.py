@@ -74,6 +74,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'config.context.site',
             ],
         },
     },
@@ -173,17 +174,31 @@ LOGGING = {
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-# On your laptop, emails are printed in the terminal instead of being sent.
-# The live site sets EMAIL_BACKEND and the EMAIL_HOST_* values in its environment.
-EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND",
-                               "django.core.mail.backends.console.EmailBackend")
+# On your laptop (no EMAIL_HOST set), emails are printed in the terminal.
+# On the live site, set EMAIL_HOST, EMAIL_HOST_USER and EMAIL_HOST_PASSWORD
+# (see deploy/DEPLOY.md) and real emails are sent over SMTP. Test them with
+#   python manage.py send_test_email you@ashoka.edu.in
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST
+    else "django.core.mail.backends.console.EmailBackend")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
-EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
-EMAIL_USE_TLS = True
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL",
-                                    "Ashoka Lost and Found <no-reply@lostandfound.local>")
+# Gmail app passwords are shown with spaces; they work without them
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "").replace(" ", "")
+EMAIL_USE_SSL = EMAIL_PORT == 465
+EMAIL_USE_TLS = not EMAIL_USE_SSL
+EMAIL_TIMEOUT = 20      # seconds; a stuck mail server must not freeze sign-up
+# Gmail and most providers only send "from" the account you log in with
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "DEFAULT_FROM_EMAIL",
+    f"Ashoka Lost and Found <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER
+    else "Ashoka Lost and Found <no-reply@lostandfound.local>")
+
+# Google Search Console (to ask Google to remove a "Dangerous site" warning):
+# the code from its "HTML tag" verification method
+GOOGLE_SITE_VERIFICATION = os.environ.get("GOOGLE_SITE_VERIFICATION", "")
 
 # Log-in (A1, A2)
 ALLOWED_EMAIL_DOMAIN = "ashoka.edu.in"   # FR1: only Ashoka addresses can sign up

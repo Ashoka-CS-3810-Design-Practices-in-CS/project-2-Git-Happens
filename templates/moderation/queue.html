@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Moderation · Ashoka Lost and Found{% endblock %}
+{% block body_class %}dark{% endblock %}
 {% block content %}
 <div class="matches-page">
-  <h1>Moderation</h1>
+  <p class="small">Moderation</p>
+  <h1>{% if items %}{{ items|length }} to review{% else %}Moderation{% endif %}</h1>
   <p class="lead">Posts and messages people have flagged, oldest first. One decision answers every flag on the same thing.</p>
 
   {% if items %}
@@ -22,9 +24,9 @@
                 <blockquote>{{ f.message.body|truncatechars:240 }}</blockquote>
               {% endif %}
             </div>
-            <span class="badge badge-match_pending">{{ it.count }} flag{{ it.count|pluralize }}</span>
+            <span class="badge badge-match_pending">⚑ {{ it.count }} flag{{ it.count|pluralize }}</span>
           </div>
-          <p class="small"><strong>{{ f.get_reason_display }}</strong>{% if f.details %}: "{{ f.details }}"{% endif %} · flagged {{ f.created_at|date:"j M, g:i A" }}</p>
+          <p><span class="flag-reason">{{ f.get_reason_display }}{% if f.details %}: "{{ f.details }}"{% endif %}</span> <span class="small">flagged {{ f.created_at|date:"j M, g:i A" }}</span></p>
           <form method="post" action="{% url 'moderation:decide' f.pk %}" class="decision">
             {% csrf_token %}
             <label for="reason-{{ f.pk }}" class="label-like">Reason (shown to the poster if you hide or remove)</label>

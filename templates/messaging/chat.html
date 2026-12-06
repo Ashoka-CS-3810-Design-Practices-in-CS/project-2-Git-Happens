@@ -2,10 +2,10 @@
 {% load static %}
 {% block title %}Chat with {{ other_name }} · Ashoka Lost and Found{% endblock %}
 {% block content %}
-<div class="matches-page chat-page">
+<div class="chat-page">
+<section class="chat-panel">
   <p class="small"><a href="{% url 'messaging:inbox' %}">← Chats</a> · about <a href="{% url 'reports:detail' report.pk %}">{{ report.title }}</a></p>
   <h1>Chat with {{ other_name }}</h1>
-  <p class="small">Only the two of you can see this chat. Your email and phone number are never shown, so agree a public place on campus for the handover.</p>
 
   <p id="chat-status" class="map-message" role="status" {% if not read_only %}hidden{% endif %}>
     {% if read_only %}This chat is read-only because the report is {{ report.get_status_display|lower }}.{% endif %}
@@ -23,10 +23,12 @@
       {% csrf_token %}
       <label for="chat-body" class="visually-hidden">Message</label>
       <textarea id="chat-body" name="body" rows="2" maxlength="{{ max_length }}" placeholder="Write a message…" required></textarea>
-      <button type="submit" class="btn">Send</button>
+      <button type="submit" class="btn">Send <span aria-hidden="true">↑</span></button>
     </form>
     <p id="chat-error" class="error" role="alert" hidden></p>
   {% endif %}
+  <p class="small chat-private">Only the two of you can see this chat. Your email and phone number are never shown, so agree a public place on campus for the handover.</p>
+</section>
   {% if chat.messages.exists %}
     <p class="small"><a href="{% url 'moderation:flag_chat' chat.pk %}">Report a message in this chat</a></p>
   {% endif %}
