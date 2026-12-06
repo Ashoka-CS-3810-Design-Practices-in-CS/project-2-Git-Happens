@@ -84,6 +84,10 @@ class ReportForm(forms.ModelForm):
         self.fields["category"].queryset = Category.objects.order_by("name")
         self.fields["landmark"].queryset = Landmark.objects.order_by("name")
         self.fields["landmark"].required = False
+        if not self.fields["landmark"].queryset.exists():
+            self.fields["landmark"].empty_label = "No places loaded yet: click the map instead"
+            self.fields["landmark"].help_text = ("The list of campus places is empty. "
+                                                 "Click the map above to mark the spot.")
         if "report_type" in self.fields:
             self.fields["report_type"].choices = Report.Type.choices  # no blank option
         if editing:

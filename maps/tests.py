@@ -1,8 +1,10 @@
+from unittest import mock
+
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.test import TestCase
 
-from maps.models import PATH_STEP, CampusBoundary, PathPoint, is_on_campus
+from maps.models import PATH_STEP, CampusBoundary, Landmark, PathPoint, is_on_campus
 from reports.testing import make_report
 
 # A simple square for testing, not the real campus
@@ -284,3 +286,55 @@ class PathEditorPageTests(TestCase):
         r = self.post("maps:path_add", {"lat": 28.99, "lng": 77.105})
         self.assertEqual(r.status_code, 400)
         self.assertIn("outside campus", r.json()["error"])
+
+
+class ImportCampusTests(TestCase):
+    def test_if_empty_does_nothing_when_places_exist(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+        Landmark.objects.create(name="Library", kind="LIBRARY",
+                                latitude="28.947", longitude="77.101")
+        out = StringIO()
+        with mock.patch("maps.management.commands.import_campus.urllib.request.urlopen") as net:
+            call_command("import_campus", "--if-empty", stdout=out)
+        net.assert_not_called()
+        self.assertIn("already loaded", out.getvalue())
+
+    def test_tries_the_next_server_when_one_is_down(self):
+        import io
+        import json as _json
+        from io import StringIO
+
+        from django.core.management import call_command
+        answer = {"elements": [
+            {"type": "way", "id": 1, "tags": {"name": "Ashoka University", "amenity": "university"},
+             "geometry": [{"lat": 28.94, "lon": 77.10}, {"lat": 28.94, "lon": 77.11},
+                          {"lat": 28.95, "lon": 77.11}, {"lat": 28.95, "lon": 77.10}]},
+            {"type": "node", "id": 2, "lat": 28.945, "lon": 77.105,
+             "tags": {"name": "Library", "amenity": "library"}}]}
+
+        class Reply(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        calls = []
+
+        def urlopen(request, timeout):
+            calls.append(request.full_url)
+            if len(calls) == 1:
+                raise OSError("busy")
+            return Reply(_json.dumps(answer).encode())
+
+        with mock.patch("maps.management.commands.import_campus.urllib.request.urlopen", urlopen):
+            call_command("import_campus", stdout=StringIO())
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(Landmark.objects.filter(name="Library").exists())
+
+    def test_empty_list_tells_people_to_use_the_map(self):
+        from reports.forms import ReportForm
+        form = ReportForm()
+        self.assertIn("click the map", form.fields["landmark"].empty_label)

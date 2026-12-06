@@ -130,6 +130,8 @@ Each deploy then does, by itself (`.ebextensions/01_django.config` and `.platfor
 aws iam put-role-policy --role-name aws-elasticbeanstalk-ec2-role --policy-name LostFoundPhotos --policy-document file://$env:TEMP\s3-policy.json
 ```
 
+**Campus places.** Each deploy loads the campus outline and the "Nearest place" list from OpenStreetMap by itself, if the list is still empty. If OpenStreetMap was busy, the deploy still works but the list stays empty: run `import_campus` by hand as below and read its message. Fix or add places at `/admin/` → Landmarks.
+
 **Load the campus map and make an admin account** (once):
 
 ```powershell
