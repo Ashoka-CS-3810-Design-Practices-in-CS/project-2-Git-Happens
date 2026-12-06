@@ -16,6 +16,10 @@ from django.core.management.base import BaseCommand, CommandError
 from maps.models import CampusBoundary, Landmark
 
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+# Tried in order; public Overpass servers are sometimes busy
+OVERPASS_URLS = [OVERPASS_URL,
+                 "https://overpass.kumi.systems/api/interpreter",
+                 "https://overpass.private.coffee/api/interpreter"]
 
 # Without --name: every university or college area whose name contains "Ashoka"
 DEFAULT_CAMPUS_FILTER = """
@@ -89,21 +93,38 @@ class Command(BaseCommand):
         parser.add_argument("--name", action="append", default=[],
                             help="Exact name of a campus area on OpenStreetMap (can repeat)")
         parser.add_argument("--from-file", help="Use a saved Overpass JSON file instead of the internet")
+        parser.add_argument("--if-empty", action="store_true",
+                            help="Do nothing if places are already loaded (used on every deploy, "
+                                 "so fixes made in the admin are kept)")
 
-    def handle(self, *args, **options):
-        if options["from_file"]:
-            with open(options["from_file"]) as f:
-                data = json.load(f)
-        else:
-            self.stdout.write("Asking OpenStreetMap (can take up to a minute)...")
-            body = urllib.parse.urlencode({"data": build_query(options["name"])}).encode()
-            request = urllib.request.Request(OVERPASS_URL, data=body,
+    def fetch(self, query):
+        body = urllib.parse.urlencode({"data": query}).encode()
+        errors = []
+        for url in OVERPASS_URLS:
+            request = urllib.request.Request(url, data=body,
                                              headers={"User-Agent": "lost-and-found-student-project"})
             try:
                 with urllib.request.urlopen(request, timeout=120) as response:
                     data = json.load(response)
             except Exception as error:
-                raise CommandError(f"Could not reach OpenStreetMap: {error}")
+                errors.append(f"{url}: {error}")
+                self.stdout.write(self.style.WARNING(f"No answer from {url}, trying the next one"))
+                continue
+            if data.get("elements"):
+                return data
+            errors.append(f"{url}: no results")
+        raise CommandError("Could not get the campus from OpenStreetMap:\n  " + "\n  ".join(errors))
+
+    def handle(self, *args, **options):
+        if options["if_empty"] and Landmark.objects.exists():
+            self.stdout.write(f"{Landmark.objects.count()} places already loaded; nothing to do.")
+            return
+        if options["from_file"]:
+            with open(options["from_file"]) as f:
+                data = json.load(f)
+        else:
+            self.stdout.write("Asking OpenStreetMap (can take up to a minute)...")
+            data = self.fetch(build_query(options["name"]))
 
         elements = data.get("elements", [])
         campus = [e for e in elements if e.get("geometry") or e.get("members")]
