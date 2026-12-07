@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth import authenticate, get_user_model, password_validation
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm
 
 from . import services
 
@@ -74,3 +74,24 @@ class LoginForm(AuthenticationForm):
 
 class ResendForm(forms.Form):
     email = forms.EmailField(label="Ashoka email")
+
+
+class ForgotPasswordForm(PasswordResetForm):
+    """Ask for a reset link (FR1). Same answer whether or not the account
+    exists, so the page can't be used to find out who is signed up."""
+    email = forms.EmailField(label="Ashoka email",
+        widget=forms.EmailInput(attrs={"autocomplete": "email", "autofocus": True}))
+
+    def get_users(self, email):
+        # At most a few reset emails an hour per address (as for sign-up
+        # links), so nobody can flood an inbox or get the mail account blocked.
+        if not services.allow_email(f"reset-mails:{email.strip().lower()}"):
+            return []
+        return super().get_users(email)
+
+    def send_mail(self, *args, **kwargs):
+        # A mail server problem must not crash the page; it is logged instead.
+        try:
+            super().send_mail(*args, **kwargs)
+        except Exception:
+            services.log.exception("Could not send a password reset email")

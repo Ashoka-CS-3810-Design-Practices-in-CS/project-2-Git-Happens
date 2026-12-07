@@ -17,6 +17,7 @@
       <input type="hidden" name="next" value="{{ next }}">
       <button type="submit" class="btn">Log in <span aria-hidden="true">→</span></button>
     </form>
+    <p class="hero-alt"><a href="{% url 'accounts:password_forgot' %}">Forgot your password?</a></p>
     <p class="hero-alt">New here? <a href="{% url 'accounts:signup' %}">Create an account</a></p>
     <p class="small notice">This is a student project for CS-3810, not an official Ashoka University
       service. Choose a new password here; never use your Ashoka email password.</p>

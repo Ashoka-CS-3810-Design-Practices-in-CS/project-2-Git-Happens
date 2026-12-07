@@ -62,6 +62,12 @@ def emails_only_go_to_the_log():
     return "console" in settings.EMAIL_BACKEND
 
 
+def allow_email(key):
+    """True while fewer than MAX_VERIFY_EMAILS_PER_HOUR emails went out for this key."""
+    cache.add(key, 0, timeout=3600)
+    return cache.incr(key) <= MAX_VERIFY_EMAILS_PER_HOUR
+
+
 def send_verification_email(request, user):
     """Send the confirmation link. Returns True if the mail server accepted it.
 
@@ -72,9 +78,7 @@ def send_verification_email(request, user):
     # At most a few emails an hour per account, so the sign-up and "send it
     # again" pages can't be used to flood someone's inbox (or get the site's
     # mail account blocked for spam).
-    key = f"verify-mails:{user.pk}"
-    cache.add(key, 0, timeout=3600)
-    if cache.incr(key) > MAX_VERIFY_EMAILS_PER_HOUR:
+    if not allow_email(f"verify-mails:{user.pk}"):
         log.warning("Too many confirmation emails for user %s; not sending another", user.pk)
         return False
     link = verification_link(request, user)
