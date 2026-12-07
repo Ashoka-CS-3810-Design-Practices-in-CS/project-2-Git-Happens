@@ -156,3 +156,52 @@ class PagesLoadTests(TestCase):
                      "accounts:check_email", "accounts:resend"]:
             with self.subTest(page=name):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+
+
+class ForgotPasswordTests(TestCase):
+    """Forgot password: a one-time emailed link to choose a new password."""
+    NEW = "a-brand-new-pass-456"
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="riya.k@ashoka.edu.in", email="riya.k@ashoka.edu.in",
+            password=PASSWORD, first_name="Riya", is_active=True)
+        from django.core.cache import cache
+        cache.clear()   # the hourly email limit is kept in the cache
+
+    def ask(self, email="riya.k@ashoka.edu.in"):
+        return self.client.post(reverse("accounts:password_forgot"), {"email": email})
+
+    def link(self):
+        return re.search(r"http://testserver(\S+)", mail.outbox[-1].body).group(1)
+
+    def test_login_page_links_to_it(self):
+        self.assertContains(self.client.get(reverse("accounts:login")), "Forgot your password?")
+
+    def test_reset_link_sets_a_new_password(self):
+        r = self.ask("Riya.K@ashoka.edu.in")
+        self.assertRedirects(r, reverse("accounts:password_reset_sent"))
+        self.assertEqual(len(mail.outbox), 1)
+        r = self.client.get(self.link(), follow=True)        # Django swaps the token for a session
+        self.assertContains(r, "Choose a new password")
+        r = self.client.post(r.redirect_chain[-1][0], {"new_password1": self.NEW, "new_password2": self.NEW})
+        self.assertRedirects(r, reverse("accounts:password_reset_done"))
+        self.assertTrue(self.client.login(username="riya.k@ashoka.edu.in", password=self.NEW))
+
+    def test_link_works_only_once(self):
+        self.ask()
+        link = self.link()
+        r = self.client.get(link, follow=True)
+        self.client.post(r.redirect_chain[-1][0], {"new_password1": self.NEW, "new_password2": self.NEW})
+        r = self.client.get(link, follow=True)
+        self.assertContains(r, "work any more")
+
+    def test_unknown_email_gets_the_same_answer_and_no_mail(self):
+        r = self.ask("nobody@ashoka.edu.in")
+        self.assertRedirects(r, reverse("accounts:password_reset_sent"))
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_reset_emails_are_limited_per_hour(self):
+        for _ in range(10):
+            self.ask()
+        self.assertEqual(len(mail.outbox), 5)
