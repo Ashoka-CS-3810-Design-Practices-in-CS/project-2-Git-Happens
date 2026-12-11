@@ -50,13 +50,12 @@ class ReportForm(forms.ModelForm):
     class Meta:
         model = Report
         fields = ["report_type", "title", "category", "description",
-                  "event_start", "event_end", "landmark", "latitude", "longitude",
+                  "event_start", "landmark", "latitude", "longitude",
                   "held_at", "location_visibility", "path_visibility"]
         labels = {
             "report_type": "Did you lose or find something?",
             "title": "What is it?",
-            "event_start": "From (earliest time)",
-            "event_end": "To (latest time)",
+            "event_start": "Date and time",
             "landmark": "Nearest place",
             "held_at": "Where is the item now?",
             "location_visibility": "Who sees the location",
@@ -64,7 +63,7 @@ class ReportForm(forms.ModelForm):
         }
         help_texts = {
             "title": "For example: Blue Milton water bottle",
-            "event_start": "When you last had it, or when you found it.",
+            "event_start": "Roughly when you lost it, or when you found it.",
             "held_at": "For example: Security desk at the main gate. Leave empty for lost items.",
             "location_visibility": "Exact: others see your pin. Landmark only: they see the "
                                    "nearest place, not the spot. Hidden: only you see it, and "
@@ -76,7 +75,6 @@ class ReportForm(forms.ModelForm):
             "report_type": forms.RadioSelect,
             "description": forms.Textarea(attrs={"rows": 4}),
             "event_start": DateTimeInput(),
-            "event_end": DateTimeInput(),
         }
 
     def __init__(self, *args, editing=False, **kwargs):
@@ -96,6 +94,10 @@ class ReportForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        # One time is asked for; the report stores it as both ends of its
+        # time window, so matching and filters work as before.
+        if data.get("event_start"):
+            data["event_end"] = data["event_start"]
         lat, lng, lm = data.get("latitude"), data.get("longitude"), data.get("landmark")
         if (lat is None or lng is None):
             if lm:

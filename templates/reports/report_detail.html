@@ -18,8 +18,8 @@
   <p class="description">{{ report.description|linebreaksbr }}</p>
 
   <dl class="facts">
-    <dt>{% if report.report_type == "LOST" %}Lost between{% else %}Found between{% endif %}</dt>
-    <dd>{{ report.event_start|date:"j M, g:i A" }} and {{ report.event_end|date:"j M, g:i A" }}</dd>
+    <dt>{% if report.report_type == "LOST" %}Lost around{% else %}Found around{% endif %}</dt>
+    <dd>{{ report.event_start|date:"j M Y, g:i A" }}{% if report.event_end != report.event_start %} – {{ report.event_end|date:"j M, g:i A" }}{% endif %}</dd>
 
     <dt>Where</dt>
     <dd>

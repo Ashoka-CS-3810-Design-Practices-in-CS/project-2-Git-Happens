@@ -1,15 +1,25 @@
-"""Photo viewing (F2). Pages never link to a file directly: they link here,
-we check who is asking, then send them to a link that works for 15 minutes."""
+"""Photo viewing (F2).
+
+Pages never link to a file in storage. Every photo is sent by this view,
+which checks on every request that the person is logged in and allowed to
+see the report. So a copied photo address opens nothing in a logged-out or
+incognito window: it goes to the log-in page instead. Browsers are told not
+to keep a copy (no-store), so the photo isn't left in the cache either.
+"""
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import FileResponse, Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from . import services
 from .models import Photo
-from .storage import LocalStorage, check_token, get_storage
+from .storage import StorageFailed, get_storage
+
+log = logging.getLogger(__name__)
 
 
 @login_required
@@ -18,23 +28,15 @@ def view_photo(request, pk):
     photo = get_object_or_404(Photo.objects.select_related("report"), pk=pk)
     if not services.can_see(request.user, photo):
         raise Http404   # don't even confirm the photo exists
-    return redirect(services.link_for(request.user, photo))
-
-
-@never_cache
-def photo_file(request, pk):
-    """Only used on laptops (no S3 bucket): serves the file if the link is
-    real and less than 15 minutes old, like an S3 pre-signed link."""
-    storage = get_storage()
-    if not isinstance(storage, LocalStorage) or not check_token(pk, request.GET.get("t")):
-        raise Http404
-    photo = get_object_or_404(Photo, pk=pk)
     try:
-        fh = storage.open(photo.s3_key)
-    except OSError:
+        data = get_storage().read(photo.s3_key)
+    except StorageFailed:
+        log.exception("Could not read photo %s", photo.pk)
         raise Http404
-    response = FileResponse(fh, content_type=photo.content_type)
+    response = HttpResponse(data, content_type=photo.content_type)
+    response["Cache-Control"] = "private, no-store, max-age=0"
     response["X-Content-Type-Options"] = "nosniff"
+    response["Content-Disposition"] = "inline"
     return response
 
 

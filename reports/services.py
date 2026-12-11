@@ -87,6 +87,7 @@ def check_fields(data):
     now = timezone.now()
     if data["event_start"] > now or data["event_end"] > now:
         raise ReportError("TIME", "The time can't be in the future.")
+    data.setdefault("event_end", data["event_start"])
     if data["event_start"] > data["event_end"]:
         raise ReportError("TIME", "The start time must be before the end time.")
     if not is_on_campus(data["latitude"], data["longitude"]):

@@ -188,6 +188,16 @@ class ReportPageTests(TestCase):
         self.assertEqual(new.owner, self.owner)
         self.assertEqual(new.status_history.get().to_status, "OPEN")
 
+    def test_form_asks_for_one_date_and_time(self):
+        page = self.client.get(reverse("reports:create")).content.decode()
+        self.assertIn('name="event_start"', page)
+        self.assertNotIn('name="event_end"', page)
+        data = self.form_data()
+        del data["event_end"]
+        self.client.post(reverse("reports:create"), data)
+        new = Report.objects.get(title="Black umbrella")
+        self.assertEqual(new.event_start, new.event_end)
+
     def test_create_form_keeps_what_was_typed_on_error(self):
         later = (timezone.localtime() + timedelta(hours=5)).strftime("%Y-%m-%dT%H:%M")
         r = self.client.post(reverse("reports:create"),

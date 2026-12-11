@@ -62,7 +62,7 @@ aws s3api put-bucket-encryption --bucket $Bucket --server-side-encryption-config
 aws s3api get-public-access-block --bucket $Bucket     # all four should be true
 ```
 
-Nobody can open a file in this bucket directly. The app checks who is asking, then gives them a link that works for 15 minutes.
+Nobody can open a file in this bucket directly, and the app never hands out a link to it. Every photo is read by the server and sent by the site's own page (`/photos/<id>/`), which checks the log-in each time, so a copied photo address opens the log-in page in an incognito window.
 
 ---
 
@@ -182,6 +182,30 @@ If the test email lands in spam, mark it "Not spam". Ashoka's Gmail also holds b
 
 Until then, testers can click **Details → visit this unsafe site** in Chrome. Don't deploy to a new address to dodge the warning: it's flagged again quickly, and the review is what clears it.
 
+**Photos private?** After deploying this version, give the server the two extra read rights in `deploy/s3-app-policy.json` (run the two "Let the server use the bucket" commands above again), then check:
+
+```powershell
+eb ssh
+```
+```bash
+sudo /var/app/venv/*/bin/python /var/app/current/scripts/eb_job.py check_photo_privacy
+exit
+```
+
+Every line should start with `OK`. If it says photos are kept on this server, `AWS_STORAGE_BUCKET_NAME` isn't set: `eb setenv AWS_STORAGE_BUCKET_NAME=<bucket>`. Photos already uploaded to the server's folder stay there and are lost on the next deploy, so post them again.
+
+**Demo moderator to share.** One moderator login that you can give to testers and the TA. It can use the Moderation page but not `/admin/`:
+
+```powershell
+eb ssh
+```
+```bash
+sudo /var/app/venv/*/bin/python /var/app/current/scripts/eb_job.py make_demo_moderator
+exit
+```
+
+It prints the email (`moderator.demo@ashoka.edu.in`) and a new random password. Running it again makes a new password, which logs nobody out but stops the old password working. After grading, run it with `--remove`.
+
 **Later deploys:** commit, then `eb deploy`. `eb status` shows the address, `eb logs` the errors, `eb open` opens the site.
 
 ---
@@ -203,7 +227,7 @@ Do this on a laptop **and** a phone, with two accounts (two browsers, or one pri
 | 9 | Owner taps **I got it back**, finder taps **I handed it over**: both reports Recovered, chat read-only | |
 | 10 | Browse page filters by category, date and landmark | |
 | 11 | Flag a report; the moderator account hides it with a reason | |
-| 12 | Open a photo link, wait 15 minutes, reload it: it no longer works | |
+| 12 | Right-click a photo → **Copy image address**, paste it in an incognito window: you get the log-in page, not the photo | |
 | 13 | `eb ssh`, then `sudo cat /var/log/lostfound-jobs.log` shows the 15-minute matching job running | |
 
 When it all works, put the link in the README (**Live site**) and in the Tracker (E4).

@@ -205,3 +205,40 @@ class ForgotPasswordTests(TestCase):
         for _ in range(10):
             self.ask()
         self.assertEqual(len(mail.outbox), 5)
+
+
+class DemoModeratorTests(TestCase):
+    def run_command(self, *args):
+        import io
+
+        from django.core.management import call_command
+        out = io.StringIO()
+        call_command("make_demo_moderator", *args, stdout=out)
+        return out.getvalue()
+
+    def test_makes_a_moderator_who_can_log_in_but_not_admin(self):
+        out = self.run_command()
+        password = re.search(r"Password: (\S+)", out).group(1)
+        user = get_user_model().objects.get(email="moderator.demo@ashoka.edu.in")
+        self.assertEqual(user.role, "MODERATOR")
+        self.assertTrue(user.is_active)
+        self.assertFalse(user.is_staff or user.is_superuser)
+        self.assertTrue(self.client.login(username=user.email, password=password))
+        self.assertEqual(self.client.get(reverse("moderation:queue")).status_code, 200)
+        self.assertNotEqual(self.client.get("/admin/").status_code, 200)
+
+    def test_running_again_resets_the_password(self):
+        self.run_command("--password", "first-demo-pass-11")
+        self.run_command("--password", "second-demo-pass-22")
+        self.assertEqual(get_user_model().objects.filter(
+            email="moderator.demo@ashoka.edu.in").count(), 1)
+        self.assertFalse(self.client.login(username="moderator.demo@ashoka.edu.in",
+                                           password="first-demo-pass-11"))
+        self.assertTrue(self.client.login(username="moderator.demo@ashoka.edu.in",
+                                          password="second-demo-pass-22"))
+
+    def test_remove_turns_it_off(self):
+        self.run_command("--password", "first-demo-pass-11")
+        self.run_command("--remove")
+        self.assertFalse(self.client.login(username="moderator.demo@ashoka.edu.in",
+                                           password="first-demo-pass-11"))
