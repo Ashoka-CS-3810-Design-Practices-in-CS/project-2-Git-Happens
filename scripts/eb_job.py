@@ -11,6 +11,8 @@ Also for one-off setup over `eb ssh` (see deploy/DEPLOY.md):
 
     sudo /var/app/venv/*/bin/python /var/app/current/scripts/eb_job.py import_campus
     sudo /var/app/venv/*/bin/python /var/app/current/scripts/eb_job.py createsuperuser
+    sudo /var/app/venv/*/bin/python /var/app/current/scripts/eb_job.py make_demo_moderator
+    sudo /var/app/venv/*/bin/python /var/app/current/scripts/eb_job.py check_photo_privacy
 """
 import json
 import os
@@ -20,7 +22,7 @@ from datetime import datetime, timezone
 
 APP = "/var/app/current"
 ALLOWED = {"retry_matching", "expire_reports", "import_campus", "createsuperuser", "check",
-           "send_test_email"}
+           "send_test_email", "make_demo_moderator", "check_photo_privacy"}
 
 
 def main():

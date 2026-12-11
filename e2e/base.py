@@ -111,7 +111,5 @@ class BrowserTestCase(StaticLiveServerTestCase):
         page.get_by_label("Category").select_option(label=self.category.name)
         page.get_by_label("Description").fill(description)
         start = timezone.localtime() - timedelta(hours=3)
-        page.get_by_label("From (earliest time)").fill(start.strftime("%Y-%m-%dT%H:%M"))
-        page.get_by_label("To (latest time)").fill(
-            (start + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M"))
+        page.get_by_label("Date and time").fill(start.strftime("%Y-%m-%dT%H:%M"))
         page.get_by_label("Nearest place").select_option(label=self.library.name)

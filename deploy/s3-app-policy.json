@@ -6,6 +6,12 @@
       "Effect": "Allow",
       "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
       "Resource": "arn:aws:s3:::BUCKET_NAME/reports/*"
+    },
+    {
+      "Sid": "LostFoundPrivacyCheck",
+      "Effect": "Allow",
+      "Action": ["s3:GetBucketPublicAccessBlock", "s3:GetBucketPolicyStatus"],
+      "Resource": "arn:aws:s3:::BUCKET_NAME"
     }
   ]
 }

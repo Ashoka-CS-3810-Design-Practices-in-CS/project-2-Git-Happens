@@ -1,23 +1,20 @@
 """Where photo files live (F1, F2, E2).
 
 - Live site: the private S3 bucket named in AWS_STORAGE_BUCKET_NAME. Public
-  access is blocked; a photo can only be opened through a pre-signed link
-  that stops working after 15 minutes. The server gets its AWS rights from
-  the Elastic Beanstalk instance role, so no AWS keys are stored anywhere.
+  access is blocked. The server gets its AWS rights from the Elastic
+  Beanstalk instance role, so no AWS keys are stored anywhere.
 - Laptops and tests (no bucket set): a private folder (PRIVATE_MEDIA_ROOT)
-  that the web server never serves directly. Links go through our own view
-  with a signed token that also stops working after 15 minutes.
+  that the web server never serves directly.
 
-Both give the same three operations: save, delete and link.
+Both give the same three operations: save, delete and read. Browsers never
+get a link to the bucket: every photo is read here and sent by our own page,
+which checks who is logged in each time (see views.py). An earlier version
+sent people to a 15-minute pre-signed S3 link instead, but anyone holding
+that link (for example in a logged-out incognito window) could open it.
 """
 from pathlib import Path
 
 from django.conf import settings
-from django.core import signing
-from django.urls import reverse
-
-LINK_SECONDS = 15 * 60
-_SALT = "photo-link"
 
 
 class StorageFailed(Exception):
@@ -48,21 +45,11 @@ class LocalStorage:
         except OSError as e:
             raise StorageFailed(str(e)) from e
 
-    def open(self, key):
-        return self._path(key).open("rb")
-
-    def link(self, photo):
-        token = signing.TimestampSigner(salt=_SALT).sign(str(photo.pk))
-        return reverse("media:file", args=[photo.pk]) + "?t=" + token
-
-
-def check_token(photo_id, token):
-    """True if the link for this photo is real and not older than 15 minutes."""
-    try:
-        value = signing.TimestampSigner(salt=_SALT).unsign(token or "", max_age=LINK_SECONDS)
-    except signing.BadSignature:
-        return False
-    return value == str(photo_id)
+    def read(self, key):
+        try:
+            return self._path(key).read_bytes()
+        except OSError as e:
+            raise StorageFailed(str(e)) from e
 
 
 class S3Storage:
@@ -89,10 +76,29 @@ class S3Storage:
         except Exception as e:
             raise StorageFailed(str(e)) from e
 
-    def link(self, photo):
-        return self.client.generate_presigned_url(
-            "get_object", Params={"Bucket": self.bucket, "Key": photo.s3_key},
-            ExpiresIn=LINK_SECONDS)
+    def read(self, key):
+        try:
+            return self.client.get_object(Bucket=self.bucket, Key=key)["Body"].read()
+        except Exception as e:
+            raise StorageFailed(str(e)) from e
+
+    def privacy_report(self):
+        """What AWS says about the bucket, for the check_photo_privacy command."""
+        lines = []
+        try:
+            block = self.client.get_public_access_block(Bucket=self.bucket)[
+                "PublicAccessBlockConfiguration"]
+            ok = all(block.values())
+            lines.append(("OK" if ok else "PROBLEM") + f": Block Public Access = {block}")
+        except Exception as e:
+            lines.append(f"PROBLEM: no Block Public Access setting found ({e})")
+        try:
+            status = self.client.get_bucket_policy_status(Bucket=self.bucket)["PolicyStatus"]
+            lines.append(("PROBLEM: the bucket policy makes it public" if status.get("IsPublic")
+                          else "OK: the bucket policy is not public"))
+        except Exception:
+            lines.append("OK: the bucket has no bucket policy")
+        return lines
 
 
 _cached = {}

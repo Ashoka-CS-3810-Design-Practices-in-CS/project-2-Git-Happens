@@ -139,7 +139,7 @@ The pages only show data and collect input. Every rule lives in a `services.py` 
 | `messaging/` | Private chats between owner and finder |
 | `moderation/` | Flags and the moderator queue |
 | `recovery/` | The handover: "I got it back", "I handed it over", cancel |
-| `media/` | Photos: checks, removing hidden GPS data, the private S3 bucket and 15-minute links |
+| `media/` | Photos: checks, removing hidden GPS data, the private S3 bucket; photos are only sent after a log-in check |
 | `reports/visibility.py` | One place that decides who can see a report, its location, path, photos and chats |
 | `deploy/`, `.ebextensions/`, `.platform/`, `Procfile` | Going live on AWS Elastic Beanstalk |
 | `config/` | Settings, web addresses, error handling |

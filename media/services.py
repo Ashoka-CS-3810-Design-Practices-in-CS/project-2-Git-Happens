@@ -8,8 +8,8 @@
 - if saving a file to S3 fails, the files already saved in that go are
   deleted again, nothing is added to the database, and the person is asked
   to try again (ER2). The same happens if the database save fails.
-- a photo can be seen by whoever can see its report (V1); they get a link
-  that stops working after 15 minutes (F2)
+- a photo can be seen by whoever can see its report (V1), and only through
+  our own page, which checks the log-in every time (F2)
 """
 import logging
 import uuid
@@ -118,10 +118,3 @@ def remove_photo(user, photo):
 
 def can_see(user, photo):
     return visibility.can_see_photos(user, photo.report)
-
-
-def link_for(user, photo):
-    """A link to the photo that works for 15 minutes (F2), or ER4."""
-    if not can_see(user, photo):
-        raise PhotoError("ER4", "You can't see this photo.")
-    return get_storage().link(photo)

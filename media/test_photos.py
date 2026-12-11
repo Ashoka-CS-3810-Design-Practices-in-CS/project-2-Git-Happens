@@ -1,12 +1,11 @@
 """Photo upload and viewing through the pages (T1/T2: F1-F3, ER1, ER2, ER4, NFR5).
 
 Photos go to a temporary folder instead of S3; the S3 code path is the same
-three calls (save, delete, link) and is checked on the live site (E4).
+three calls (save, delete, read) and is checked on the live site (E4).
 """
 import io
 import shutil
 import tempfile
-import time
 from datetime import timedelta
 from pathlib import Path
 from unittest import mock
@@ -130,23 +129,25 @@ class ViewingTests(PhotoTestCase):  # F2
         self.photo = Photo.objects.get()
         self.report = self.photo.report
 
-    def test_photo_shows_through_a_short_lived_link(self):
+    def test_photo_is_sent_by_our_own_page(self):
         r = self.client.get(reverse("media:view", args=[self.photo.pk]))
-        self.assertEqual(r.status_code, 302)
-        self.assertIn("?t=", r.url)
-        r = self.client.get(r.url)
+        self.assertEqual(r.status_code, 200)
         self.assertEqual(r["Content-Type"], "image/jpeg")
+        self.assertIn("no-store", r["Cache-Control"])
+        self.assertTrue(r.content.startswith(b"\xff\xd8\xff"))
 
-    def test_link_stops_working_after_15_minutes(self):
-        old = time.time() - 16 * 60
-        with mock.patch("django.core.signing.time.time", return_value=old):
-            link = storage.get_storage().link(self.photo)
-        self.assertEqual(self.client.get(link).status_code, 404)
+    def test_copied_photo_address_does_not_open_when_logged_out(self):  # incognito
+        url = reverse("media:view", args=[self.photo.pk])
+        self.client.logout()
+        r = self.client.get(url)
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("login", r.url)
+        self.assertNotEqual(r.get("Content-Type"), "image/jpeg")
 
-    def test_link_for_one_photo_does_not_open_another(self):
-        link = storage.get_storage().link(self.photo)
-        other = reverse("media:file", args=[self.photo.pk + 1]) + "?" + link.split("?")[1]
-        self.assertEqual(self.client.get(other).status_code, 404)
+    def test_no_page_links_straight_to_storage(self):
+        r = self.client.get(reverse("reports:detail", args=[self.report.pk]))
+        self.assertNotContains(r, "amazonaws.com")
+        self.assertNotContains(r, "X-Amz-Signature")
 
     def test_hidden_report_photos_are_not_shown_to_others(self):  # FR11, FR12
         Report.objects.filter(pk=self.report.pk).update(is_hidden=True)
